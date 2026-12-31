@@ -41,3 +41,21 @@ test('bench help goes to one slot only', () => {
   E.assignBench(s, [{ id: 'b', pos: ['C'], games: [G([30, 50], .05, '5')] }]);
   assert.equal(s.reduce((n, x) => n + x.help.length, 0), 1);
 });
+
+test('rating scale: best near 97, last starter 60, last rostered 45, never outside 1-99', () => {
+  const v = Array.from({ length: 200 }, (_, i) => 60 - i * .25), { rate, spare } = E.rater(v, 90, 130);
+  assert.equal(rate(v[89]), 60); assert.equal(rate(v[129]), 45); near(spare, v[129]); assert.ok(rate(v[0]) >= 97 && rate(999) <= 99 && rate(0) >= 1);
+  for (let i = 1; i < 200; i++) assert.ok(rate(v[i]) <= rate(v[i - 1]));
+});
+const P = (id, v, ...pos) => ({ id, v, pos });
+test('best lineup moves players around to fit everyone', () => {
+  near(E.teamValue([P('a', 40, 'PG', 'SG'), P('b', 30, 'PG')], ['PG', 'SG'], 10), 70);
+  near(E.teamValue([P('a', 40, 'PG'), P('b', 30, 'PG')], ['PG', 'C'], 10), 40 + 10 + .12 * 20);
+});
+test('trade finder swaps surplus for need, helps both, and stays fair', () => {
+  const slots = ['PG', 'C'], mine = [P('g1', 40, 'PG'), P('g2', 38, 'PG'), P('c1', 20, 'C')], theirs = [P('c2', 40, 'C'), P('c3', 38, 'C'), P('g3', 20, 'PG')];
+  const r = E.findTrades(mine, theirs, slots, 15); assert.ok(r.length);
+  for (const t of r) { assert.ok(t.me >= .5 && t.them >= -.2 && t.out >= t.in * .93); const j = E.judge(mine, theirs, t.give, t.get, slots, 15); near(j.me, t.me); near(j.them, t.them); }
+});
+test('trade finder never offers scraps for a star', () => assert.equal(E.findTrades([P('a', 22, 'PG'), P('b', 21, 'C')], [P('s', 60, 'PG'), P('c', 18, 'C')], ['PG', 'C'], 15).length, 0));
+test('level leans on the season, not the last few weeks', () => { near(E.trueLevel(40, 20, null), 35); near(E.trueLevel(40, 20, 45), 40); near(E.trueLevel(null, null, 30), 30); });

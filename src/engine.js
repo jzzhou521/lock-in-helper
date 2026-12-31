@@ -138,6 +138,51 @@ const Engine = (() => {
     }
     return { fp: 0, calls };
   }
-  return { STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
+  /* ---- ratings and trades ---- */
+  /** What a player is worth to a Lock-In slot in a normal three-game week. */
+  const weekValue = (mean, fps, missed) => { const sh = shape(fps); return mean > 0 ? plan([0, 1, 2].map(i => makeGame(mean, sh, sitChance('', missed, i)))).value : 0; };
+  /** Season average steadied with the last four weeks. A 25% weight on recent games predicted the next
+      eight weeks best over three seasons of logs. Sleeper's own projection, when there is one, counts for half. */
+  function trueLevel(season, recent, proj) {
+    const form = season == null ? null : recent == null ? season : .75 * season + .25 * recent;
+    return form == null ? proj ?? 0 : proj ? (form + proj) / 2 : form;
+  }
+  /** Turns week values into ratings out of 100, set by this league's size: the last player worth starting
+      is 60, the last one worth a roster spot is 45, and the best three average 97. */
+  function rater(values, starters, rostered) {
+    const v = [...values].sort((x, y) => y - x), at = n => v[Math.min(v.length - 1, Math.max(0, n - 1))] || 0;
+    const pts = [[0, 0], [at(rostered), 45], [at(starters), 60], [avg(v.slice(0, 3)), 97]];
+    const rate = x => { for (let i = 1; i < pts.length; i++) { const [a, ra] = pts[i - 1], [b, rb] = pts[i]; if (x <= b || i === pts.length - 1) return Math.max(1, Math.min(99, Math.round(b > a ? ra + (x - a) / (b - a) * (rb - ra) : rb))); } };
+    return { rate, spare: at(rostered) };
+  }
+  /** Best possible weekly lineup from a roster, plus a little for bench depth. players: [{pos, v}]. */
+  function teamValue(players, slots, spare) {
+    const order = [...players].sort((a, b) => b.v - a.v), at = Array(slots.length).fill(null), bench = [];
+    const place = (p, seen) => { for (let i = 0; i < slots.length; i++) if (!seen[i] && fits(slots[i], p.pos)) { seen[i] = 1; if (!at[i] || place(at[i], seen)) { at[i] = p; return true; } } return false; };
+    for (const p of order) if (p.v <= spare || !place(p, [])) bench.push(p);
+    return at.reduce((t, p) => t + (p ? p.v : spare), 0) + .12 * bench.slice(0, 5).reduce((t, p) => t + Math.max(0, p.v - spare), 0);
+  }
+  /** Trade price: value above a free pickup, with a premium for stars, since two good players rarely buy a great one. */
+  const price = (v, spare) => Math.pow(Math.max(0, v - spare), 1.35);
+  function judge(mine, theirs, give, get, slots, spare) {
+    const swap = (r, out, inn) => r.filter(p => !out.includes(p)).concat(inn), P = L => L.reduce((t, p) => t + price(p.v, spare), 0);
+    return { me: teamValue(swap(mine, give, get), slots, spare) - teamValue(mine, slots, spare), them: teamValue(swap(theirs, get, give), slots, spare) - teamValue(theirs, slots, spare), out: P(give), in: P(get) };
+  }
+  /** Trades that help you and that the other side has a reason to accept. */
+  function findTrades(mine, theirs, slots, spare, keep = 4, ok = () => true) {
+    const useful = L => [...L].filter(p => p.v > spare).sort((a, b) => b.v - a.v).slice(0, 13), A = useful(mine), B = useful(theirs), out = [];
+    const sets = L => { const r = L.map(p => [p]); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) r.push([L[i], L[j]]); return r.map(s => ({ s, c: s.reduce((t, p) => t + price(p.v, spare), 0) })); };
+    const mb = teamValue(mine, slots, spare), tb = teamValue(theirs, slots, spare), SA = sets(A), SB = sets(B);
+    for (const g of SA) for (const t of SB) {
+      if (g.c < t.c * .93 || g.c > t.c * 1.2 || !ok({ give: g.s, get: t.s })) continue;
+      const me = teamValue(mine.filter(p => !g.s.includes(p)).concat(t.s), slots, spare) - mb; if (me < .5) continue;
+      const them = teamValue(theirs.filter(p => !t.s.includes(p)).concat(g.s), slots, spare) - tb; if (them < -.2) continue;
+      out.push({ give: g.s, get: t.s, me, them, in: t.c, out: g.c, rank: me + Math.min(them, 2) * .6 - .25 * (g.s.length + t.s.length) });
+    }
+    out.sort((a, b) => b.rank - a.rank);
+    const seen = new Map(), pick = []; for (const t of out) { const k = [...t.give, ...t.get]; if (k.some(p => (seen.get(p) || 0) >= 2)) continue; k.forEach(p => seen.set(p, (seen.get(p) || 0) + 1)); pick.push(t); if (pick.length >= keep) break; }
+    return pick;
+  }
+  return { weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

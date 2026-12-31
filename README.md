@@ -1,6 +1,6 @@
 # lock-in-helper
 
-A web app for Sleeper NBA Lock-In leagues. It says whether to lock a starter's score or wait for the next game, and shows player history, pickups, league results and scoring.
+A web app for Sleeper NBA Lock-In leagues. It says whether to lock a starter's score or wait for the next game, and rates every player out of 100, finds and checks trades, and shows pickups, player history, league results and scoring.
 
 It reads Sleeper's public API straight from the browser. There is no server and no password, and it cannot lock scores for you.
 
