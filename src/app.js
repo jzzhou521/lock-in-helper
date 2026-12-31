@@ -10,7 +10,7 @@ const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.g
 const mdy = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const STAT = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', to: 'Turnovers', tpm: 'Threes made', dd: 'Double-double', td: 'Triple-double', bonus_pt_40p: '40+ point game', bonus_pt_50p: '50+ point game', bonus_ast_15p: '15+ assist game', bonus_reb_20p: '20+ rebound game', tf: 'Technical foul', ff: 'Flagrant foul', fgm: 'Shots made', fga: 'Shots taken', fgmi: 'Shots missed', ftm: 'Free throws made', fta: 'Free throws taken', ftmi: 'Free throws missed', tpa: 'Threes taken', tpmi: 'Threes missed', oreb: 'Offensive rebounds', dreb: 'Defensive rebounds', pf: 'Personal fouls' };
 
-const VERSION = 'Version 2.0, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
+const VERSION = 'Version 2.1, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
 let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0;
 
 /* ---------- loading ---------- */
@@ -139,6 +139,29 @@ async function buildWeek(w) {
   return { w, me, opp, A, B, res, past: w < S.now };
 }
 
+/* ---------- official results ----------
+   For finished Lock-In weeks Sleeper's matchups feed returns different points each time it is asked, so points
+   from it are never shown. What is steady: each roster's W/L string (one letter per week, two in leagues that
+   also play the median), its season totals, and who played whom. */
+async function official() {
+  if (S.off) return S.off;
+  const first = S.lg.settings?.start_week || 1, R = Object.fromEntries(S.rosters.map(r => [r.roster_id, r])), full = (st, k) => (st?.[k] || 0) + (st?.[k + '_decimal'] || 0) / 100;
+  if (cfg.sample) { // made-up league: work everything out here
+    const weeks = Array.from({ length: Math.max(0, S.now - 1) }, (_, i) => i + 1), P = {}, T = {}; await pool(weeks, async w => { P[w] = await matchups(w); });
+    const find = (id, w) => { const m = P[w]?.find(x => x.roster_id === id); return [m, m && P[w].find(x => x !== m && x.matchup_id === m.matchup_id)]; };
+    const result = (id, w) => { const [m, o] = find(id, w); return !m || !o ? null : m.points > o.points ? 'W' : m.points < o.points ? 'L' : 'T'; };
+    for (const id in R) { const t = T[id] = { w: 0, l: 0, t: 0, pf: 0, pa: 0 }; for (const w of weeks) { const [m, o] = find(+id, w), x = result(+id, w); if (x) t[x.toLowerCase()]++; t.pf += m?.points || 0; t.pa += o?.points || 0; } }
+    return S.off = { trust: true, weeks, result, season: id => T[id], score: (id, w) => find(id, w)[0]?.points ?? null };
+  }
+  const rec = id => String(R[id]?.metadata?.record || ''), step = S.lg.settings?.league_average_match ? 2 : 1, n = Math.max(0, ...S.rosters.map(r => Math.floor(rec(r.roster_id).length / step)));
+  const weeks = Array.from({ length: n }, (_, i) => first + i), last = first + n - 1, k = 'totals:' + cfg.league, saved = store.get(k, {});
+  // Season totals saved after each week: the difference between two of them is that week's official score.
+  if (n) { saved[last] = Object.fromEntries(S.rosters.map(r => [r.roster_id, full(r.settings, 'fpts')])); saved[first - 1] = Object.fromEntries(S.rosters.map(r => [r.roster_id, 0])); store.set(k, saved); }
+  return S.off = { trust: false, weeks, result: (id, w) => rec(id)[(w - first) * step] || null,
+    season: id => { const st = R[id]?.settings; return { w: st?.wins || 0, l: st?.losses || 0, t: st?.ties || 0, pf: full(st, 'fpts'), pa: full(st, 'fpts_against') }; },
+    score: (id, w) => { const a = saved[w - 1]?.[id], b = saved[w]?.[id]; return a == null || b == null ? null : E.r2(b - a); } };
+}
+
 /* ---------- ratings ---------- */
 const slotsOf = () => S.lg.roster_positions.filter(p => !/^(BN|IR|TAXI)$/.test(p));
 async function rate() {
@@ -171,7 +194,7 @@ function card(s, past) {
   if (!s.id) return `<div class="card"><h3>Empty ${esc(s.slot)} slot</h3><p>${s.help?.length ? `Start ${s.help.map(b => esc(who(b.id).name)).join(', then ')} here.` : 'Nobody on your bench fits here.'}</p></div>`;
   const next = s.games[0], subs = (s.help || []).map(b => `${esc(who(b.id).name)} (${b.games.map(g => dow(g.date)).join(', ')})`).join(' and '), mk = cls => `<button class="${cls}" data-mark="${s.id}">I locked this</button>`;
   let mid = '', note = '', btn = '';
-  if (past) mid = duel([['Counted', s.score ?? 0], ['Best', Math.max(s.score ?? 0, ...s.all.map(g => g.fp || 0))]], 0);
+  if (past) { const best = ['Best', Math.max(0, ...s.all.map(g => g.fp || 0))]; mid = S.off.trust ? duel([['Counted', s.score ?? 0], best], 0) : duel([best], -1); }
   else if (s.call === 'lock' || s.call === 'pass') {
     mid = duel([['In hand', s.score], ['Waiting', s.wait]], s.call === 'lock' ? 0 : 1); btn = mk(s.call === 'lock' ? 'go' : '');
     note = `${pct(E.beatChance(s.plan.games, s.score))} chance to beat ${f1(s.score)}${s.winLock != null && B() ? `<br>Win odds: ${pct(s.winLock)} lock, ${pct(s.winPass)} wait` : ''}`;
@@ -189,13 +212,14 @@ function drawScore() {
   const box = $('score'), k = S.wk; box.hidden = tab !== 'week'; if (box.hidden) return;
   if (!k?.me) { box.innerHTML = '<div class="wrap solo">No matchup for this week yet.</div>'; return; }
   const n = L => L.filter(s => s.state === 'locked' || s.call === 'final').length, tot = k.A.slots.length;
-  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${f1(k.past ? m.points : v)}</b><small>${k.past ? 'final score' : `expected<br>${f1(m.points || 0)} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = k.res.win;
+  const final = id => { const x = S.off?.score(id, k.w); return x != null ? f1(x) : { W: 'Won', L: 'Lost', T: 'Tied' }[S.off?.result(id, k.w)] || '–'; };
+  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${k.past ? final(m.roster_id) : f1(v)}</b><small>${k.past ? (S.off?.score(m.roster_id, k.w) != null ? 'final score' : S.off?.result(m.roster_id, k.w) ? 'official result' : 'no official result yet') : `expected<br>${f1(m.points || 0)} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = k.res.win;
   box.innerHTML = `<div class="wrap"><div class="vs">${team(k.me, k.A, k.res.me)}${k.opp ? team(k.opp, k.B, k.res.opp) : '<div><span>No opponent</span></div>'}</div>${k.opp && !k.past ? `<div class="tug" role="img" aria-label="You have a ${pct(w)} chance to win"><i style="width:${Math.max(30, Math.min(80, w * 100))}%">${pct(w)} to win</i><i>${pct(1 - w)}</i></div>` : ''}</div>`;
 }
 const views = {
   async week() {
-    const [k] = await Promise.all([buildWeek(S.week), rate()]); S.wk = k;
-    const G = k.past ? [['Final scores', '', k.A.slots]] : [
+    const [k] = await Promise.all([buildWeek(S.week), rate(), official()]); S.wk = k;
+    const G = k.past ? [['Your starters', S.off.trust ? '' : 'Sleeper does not reliably report which game you locked in a finished week, so this shows every game.', k.A.slots]] : [
       ['Lock now', 'These beat what waiting is worth.', k.A.slots.filter(s => s.call === 'lock')],
       ['Keep waiting', 'A better score is likely still to come.', k.A.slots.filter(s => s.call === 'pass')],
       ['Playing now', '', k.A.slots.filter(s => s.state === 'live')],
@@ -207,7 +231,7 @@ const views = {
     ${G.map(([t, d, L]) => `<div class="sech"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div><div class="cards">${L.map(s => card(s, k.past)).join('')}</div>`).join('')}
     ${k.past || cfg.sample ? '' : '<p class="note">Sleeper does not share which scores are locked. After you lock one there, tap “I locked this” to keep your totals right.</p>'}
     ${bench.length ? `<section><h2>Bench</h2><div class="scroll"><table><tr><th>Player</th><th>Games left</th><th>Worth this week</th></tr>${bench.map(b => `<tr><td>${pl(b.id, null, 's')}</td><td>${b.games.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${f1(b.v)}</td></tr>`).join('')}</table></div></section>` : ''}
-    ${k.opp ? `<section><h2>${esc(nameOf(k.opp.roster_id))}</h2><div class="scroll"><table><tr><th>Player</th><th>Has</th><th>Games left</th><th>Likely ends near</th></tr>${k.B.slots.filter(s => s.id).map(s => `<tr><td>${pl(s.id, esc(s.slot), 's')}</td><td>${f1(s.score)}${s.state === 'locked' ? ' locked' : ''}</td><td>${s.state === 'locked' ? 'done' : s.games.length || 'none'}</td><td>${f1(k.past || s.state === 'locked' || s.call === 'lock' || s.call === 'final' ? s.score : s.plan?.value)}</td></tr>`).join('')}</table></div></section>` : ''}`;
+    ${k.opp ? `<section><h2>${esc(nameOf(k.opp.roster_id))}</h2><div class="scroll"><table><tr><th>Player</th>${k.past && !S.off.trust ? '<th>Best game</th>' : '<th>Has</th><th>Games left</th><th>Likely ends near</th>'}</tr>${k.B.slots.filter(s => s.id).map(s => `<tr><td>${pl(s.id, esc(s.slot), 's')}</td>${k.past && !S.off.trust ? `<td>${f1(Math.max(0, ...s.all.map(g => g.fp || 0)))}</td></tr>` : `<td>${f1(s.score)}${s.state === 'locked' ? ' locked' : ''}</td><td>${s.state === 'locked' ? 'done' : s.games.length || 'none'}</td><td>${f1(k.past || s.state === 'locked' || s.call === 'lock' || s.call === 'final' ? s.score : s.plan?.value)}</td></tr>`}`).join('')}</table></div></section>` : ''}`;
   },
   async players() {
     await rate(); const mine = S.rosters.find(r => r.roster_id === cfg.roster)?.players || [], rows = [];
@@ -250,38 +274,33 @@ const views = {
     <div class="scroll">${table('free', [['name', 'Player'], ['r', 'Rating'], ['v', `Week ${w}`], ['n', 'Games left'], ['avg', 'Average'], ['l5', 'Last 5'], ['hi', 'Good night']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.v)}</td><td>${r.g.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${f1(r.avg)}</td><td>${f1(r.l5)}</td><td>${f1(r.hi)}</td></tr>`)}</div>${about()}`;
   },
   async history() {
-    await rate();
-    const weeks = []; for (let w = S.lg.settings?.start_week || 1; w < S.now + (S.season !== S.st.season ? 1 : 0); w++) weeks.push(w);
-    const all = {}; await pool(weeks, async w => { all[w] = await matchups(w); });
-    const T = {}; for (const r of S.rosters) T[r.roster_id] = { id: r.roster_id, w: 0, l: 0, t: 0, pf: 0, best: 0, gw: 0 };
-    const mine = [], playoff = S.lg.settings?.playoff_week_start || 99;
-    for (const w of weeks) for (const m of all[w]) {
-      const o = all[w].find(x => x.matchup_id === m.matchup_id && x.matchup_id != null && x !== m), t = T[m.roster_id]; if (!t || !m.points) continue;
-      t.pf += m.points; t.gw++; t.best = Math.max(t.best, m.points);
-      if (o && w < playoff) m.points > o.points ? t.w++ : m.points < o.points ? t.l++ : t.t++;
-      if (m.roster_id === cfg.roster) mine.push({ w, me: m.points, opp: o?.points, on: o?.roster_id, m });
-    }
+    await rate(); await official();
+    const O = S.off, weeks = O.weeks, all = {}; await pool(weeks, async w => { all[w] = await matchups(w); });
+    const T = S.rosters.map(r => ({ id: r.roster_id, ...O.season(r.roster_id) })), mine = [];
+    for (const w of weeks) { const m = all[w].find(x => x.roster_id === cfg.roster), o = m && all[w].find(x => x.matchup_id === m.matchup_id && x.matchup_id != null && x !== m); if (m) mine.push({ w, m, on: o?.roster_id, res: O.result(cfg.roster, w), me: O.score(cfg.roster, w), opp: o ? O.score(o.roster_id, w) : null }); }
+    if (!mine.length) return '<h2>No finished weeks yet</h2><p class="mute">Your results and lock review appear here once a week is complete.</p>';
     const ids = [...new Set(mine.flatMap(x => x.m.starters || []))].filter(x => x && x !== '0'), logs = {}, olds = {};
     await pool(ids, async id => { [logs[id], olds[id]] = await Promise.all([log(id).catch(() => []), log(id, prev()).catch(() => [])]); });
-    let got = 0, max = 0, rule = 0, ruleGot = 0; const miss = [];
+    let max = 0, rule = 0; const miss = [];
     for (const x of mine) (x.m.starters || []).forEach((id, i) => {
-      const L = logs[id]; if (!L) return; const wk = L.filter(g => g.week === x.w), b = x.m.starters_points?.[i] || 0; if (!wk.length) return;
-      const top = Math.max(b, ...wk.map(g => g.fp)); got += b; max += top; if (top - b > 3) miss.push({ w: x.w, id, b, top, d: top - b });
-      const first = wk[0].date, r = E.replay(wk, [...olds[id], ...L.filter(g => g.date < first)]); if (r) { rule += r.fp; ruleGot += b; }
+      const L = logs[id]; if (!L) return; const wk = L.filter(g => g.week === x.w); if (!wk.length) return;
+      const top = Math.max(0, ...wk.map(g => g.fp)), r = E.replay(wk, [...olds[id], ...L.filter(g => g.date < wk[0].date)]), end = wk[wk.length - 1]; max += top; rule += r ? r.fp : end.played ? end.fp : 0;
+      if (O.trust) { const b = x.m.starters_points?.[i] || 0; if (top - b > 3) miss.push({ w: x.w, id, b, top, d: top - b }); }
     });
     miss.sort((a, b) => b.d - a.d);
-    const st = Object.values(T).sort((a, b) => b.w - a.w || b.pf - a.pf), h2h = {}; for (const x of mine) if (x.on) { const h = h2h[x.on] ||= { w: 0, l: 0, pf: 0, pa: 0 }; x.me > x.opp ? h.w++ : h.l++; h.pf += x.me; h.pa += x.opp; }
+    const got = O.season(cfg.roster).pf, per = (rule - got) / mine.length, h2h = {}; for (const x of mine) if (x.on && x.res) { const h = h2h[x.on] ||= { W: 0, L: 0, T: 0 }; h[x.res]++; }
+    T.sort((a, b) => b.w - a.w || b.pf - a.pf); const n = mine.length, me = T.find(t => t.id === cfg.roster), known = mine.some(x => x.me != null), word = { W: 'Won', L: 'Lost', T: 'Tied' };
     const past = []; let pid = S.lg.previous_league_id, guard = 0; while (pid && pid !== '0' && guard++ < 8) { const [l, ro, us] = await Promise.all([get(`${V1}/league/${pid}`), get(`${V1}/league/${pid}/rosters`), get(`${V1}/league/${pid}/users`)]); if (!l) break; past.push({ l, ro: ro || [], us: us || [] }); pid = l.previous_league_id; }
     const own = S.rosters.find(r => r.roster_id === cfg.roster)?.owner_id;
-    if (!mine.length) return '<h2>No finished weeks yet</h2><p class="mute">Your results and lock review appear here once a week is complete.</p>';
-    return `<div class="head"><div><h2>Your locks so far</h2><p class="mute">How much of your starters' best games you kept.</p></div></div>
-    <div class="facts"><div><b>${pct(got / max)}</b><span>of the best possible score</span></div><div><b>${f1((max - got) / mine.length)}</b><span>points missed per week</span></div><div><b>${rule >= ruleGot ? '+' : '−'}${f1(Math.abs(rule - ruleGot) / mine.length)}</b><span>per week if you had followed this app's rule</span></div></div>
-    <p class="mute"><small>The rule is replayed with only the games known at the time, on the same starters, without bench swaps or injury news. Nobody reaches 100%: the best game is only obvious afterwards.${cfg.sample ? ' Sample teams never lock, so they always take the last game.' : ''}</small></p>
-    <section><h3>Weekly scores</h3><div class="chart" id="wkChart"></div><p class="read" id="wkRead"></p></section>
-    <div class="cols"><section><h3>Biggest misses</h3><div class="scroll"><table><tr><th>Player</th><th>Counted</th><th>Best</th></tr>${miss.slice(0, 8).map(m => `<tr><td>${pl(m.id, `Week ${m.w}`, 's')}</td><td>${f1(m.b)}</td><td>${f1(m.top)}</td></tr>`).join('')}</table></div></section>
-    <section><h3>Against each team</h3><div class="scroll"><table><tr><th>Opponent</th><th>Record</th><th>Average margin</th></tr>${Object.entries(h2h).map(([id, h]) => `<tr><td>${esc(nameOf(+id))}</td><td>${h.w}–${h.l}</td><td>${f1((h.pf - h.pa) / (h.w + h.l))}</td></tr>`).join('')}</table></div></section></div>
-    <section><h3>Standings</h3><div class="scroll"><table><tr><th>Team</th><th>Record</th><th>Points per week</th><th>Best week</th></tr>${st.map(t => `<tr class="${t.id === cfg.roster ? 'me' : ''}"><td>${esc(nameOf(t.id))}</td><td>${t.w}–${t.l}${t.t ? '–' + t.t : ''}</td><td>${f1(t.gw ? t.pf / t.gw : 0)}</td><td>${f1(t.best)}</td></tr>`).join('')}</table></div></section>
-    ${past.length ? `<section><h3>Past seasons</h3><div class="scroll"><table><tr><th>Season</th><th>Your record</th><th>Your points</th><th>Best record</th></tr>${past.map(({ l, ro, us }) => { const s = r => r?.settings || {}, me = ro.find(r => r.owner_id === own), b = [...ro].sort((x, y) => (s(y).wins || 0) - (s(x).wins || 0) || (s(y).fpts || 0) - (s(x).fpts || 0))[0], u = us.find(x => x.user_id === b?.owner_id); return `<tr><td>${esc(l.season)}</td><td>${me ? `${s(me).wins ?? 0}–${s(me).losses ?? 0}` : 'not in league'}</td><td>${me ? Math.round(s(me).fpts || 0) : '–'}</td><td>${esc(u?.metadata?.team_name || u?.display_name || '–')} ${s(b).wins ?? 0}–${s(b).losses ?? 0}</td></tr>`; }).join('')}</table></div></section>` : ''}`.concat((S.after = () => bars('wkChart', 'wkRead', mine.map(x => ({ v: x.me, on: x.me > (x.opp ?? 0), t: `Week ${x.w}: ${f1(x.me)}${x.on ? ` to ${f1(x.opp)} against ${nameOf(x.on)}, ${x.me > x.opp ? 'won' : 'lost'}` : ''}`, x: x.w })), null, 'Teal weeks are wins. Tap a bar for the score.'), ''));
+    return `<div class="head"><div><h2>${me.w}–${me.l}${me.t ? '–' + me.t : ''} this season</h2><p class="mute">${f1(me.pf / n)} points a week, ${f1(me.pa / n)} against.</p></div></div>
+    <div class="weeks">${mine.map(x => `<button class="${x.res || ''}" data-week="${x.w}"><b>${word[x.res] || '–'}</b><span>Week ${x.w}</span><span>${x.on ? esc(nameOf(x.on)) : 'no opponent'}</span>${x.me != null ? `<span>${f1(x.me)}${x.opp != null ? ` to ${f1(x.opp)}` : ''}</span>` : ''}</button>`).join('')}</div>
+    ${O.trust ? '' : `<p class="note">Wins, losses and season points are Sleeper's official numbers. ${known ? 'Weeks without a score were finished before this app started saving them.' : 'Exact scores are missing for finished weeks because Sleeper gives other apps unreliable ones for Lock-In leagues. From now on the app saves each week\'s official score on this device, as long as you open it at least once a week.'}</p>`}
+    <section><h2>Your locks so far</h2><div class="facts"><div><b>${pct(got / max)}</b><span>of the best possible score</span></div><div><b>${f1((max - got) / n)}</b><span>points missed per week</span></div><div><b>${per >= 0 ? '+' : '−'}${f1(Math.abs(per))}</b><span>per week if you had followed this app's rule</span></div></div>
+    <p class="mute"><small>Based on your season total and the lineup you ended each week with. The rule is replayed with only the games known at the time, without bench swaps or injury news. Nobody reaches 100%: the best game is only obvious afterwards.${cfg.sample ? ' Sample teams never lock, so they always take the last game.' : ''}</small></p></section>
+    <div class="cols">${miss.length ? `<section><h3>Biggest misses</h3><div class="scroll"><table><tr><th>Player</th><th>Counted</th><th>Best</th></tr>${miss.slice(0, 8).map(m => `<tr><td>${pl(m.id, `Week ${m.w}`, 's')}</td><td>${f1(m.b)}</td><td>${f1(m.top)}</td></tr>`).join('')}</table></div></section>` : ''}
+    <section><h3>Against each team</h3><div class="scroll"><table><tr><th>Opponent</th><th>Record</th></tr>${Object.entries(h2h).map(([id, h]) => `<tr><td>${esc(nameOf(+id))}</td><td>${h.W}–${h.L}${h.T ? '–' + h.T : ''}</td></tr>`).join('')}</table></div></section></div>
+    <section><h3>Standings</h3><div class="scroll"><table><tr><th>Team</th><th>Record</th><th>Points a week</th><th>Against</th></tr>${T.map(t => `<tr class="${t.id === cfg.roster ? 'me' : ''}"><td>${esc(nameOf(t.id))}</td><td>${t.w}–${t.l}${t.t ? '–' + t.t : ''}</td><td>${f1(t.pf / n)}</td><td>${f1(t.pa / n)}</td></tr>`).join('')}</table></div></section>
+    ${past.length ? `<section><h3>Past seasons</h3><div class="scroll"><table><tr><th>Season</th><th>Your record</th><th>Your points</th><th>Best record</th></tr>${past.map(({ l, ro, us }) => { const s = r => r?.settings || {}, me = ro.find(r => r.owner_id === own), b = [...ro].sort((x, y) => (s(y).wins || 0) - (s(x).wins || 0) || (s(y).fpts || 0) - (s(x).fpts || 0))[0], u = us.find(x => x.user_id === b?.owner_id); return `<tr><td>${esc(l.season)}</td><td>${me ? `${s(me).wins ?? 0}–${s(me).losses ?? 0}` : 'not in league'}</td><td>${me ? Math.round(s(me).fpts || 0) : '–'}</td><td>${esc(u?.metadata?.team_name || u?.display_name || '–')} ${s(b).wins ?? 0}–${s(b).losses ?? 0}</td></tr>`; }).join('')}</table></div></section>` : ''}`;
   },
   async scoring() {
     const keys = [...new Set([...Object.keys(E.STANDARD), ...Object.keys(S.sc).filter(k => S.sc[k])])], diff = keys.filter(k => (S.sc[k] || 0) !== (E.STANDARD[k] || 0));
@@ -347,7 +366,7 @@ async function start() {
   if (!cfg) { $('gate').hidden = false; $('app').hidden = true; return; }
   $('gate').hidden = true; $('app').hidden = false; $('view').innerHTML = busy('Loading your league…'); S = {};
   try {
-    await loadBase(); S.week = S.now; if (!S.rosters.some(r => r.roster_id === cfg.roster)) { cfg = null; return start(); }
+    await loadBase(); await official(); S.week = S.now; if (!S.rosters.some(r => r.roster_id === cfg.roster)) { cfg = null; return start(); }
     $('lgName').textContent = S.lg.name; $('weekSel').innerHTML = Array.from({ length: S.last }, (_, i) => `<option value="${i + 1}" ${i + 1 === S.now ? 'selected' : ''}>Week ${i + 1}</option>`).join('');
     await show();
   } catch (e) { console.error(e); $('msg').innerHTML = `<p class="note err">${esc(trouble(e))}</p>`; $('view').innerHTML = ''; }
@@ -368,7 +387,7 @@ async function findLeagues(q) {
   } catch (e) { say(trouble(e)); }
 }
 const fresh = () => { for (const [k] of cache) if (!/&season=/.test(k) || k.includes('season=' + S.season)) cache.delete(k); };
-async function reload(quiet) { if (!cfg) return; const w = S.week; try { if (!quiet) { fresh(); $('msg').innerHTML = ''; } if (!S.sched) return start(); const wk = S.wk; await loadBase(); S.week = w; S.wk = wk; if (tab !== 'week') S.wk = await buildWeek(w); await show(true); } catch (e) { $('msg').innerHTML = `<p class="note err">Couldn't refresh, so this is the last data. ${esc(trouble(e))}</p>`; } }
+async function reload(quiet) { if (!cfg) return; const w = S.week; try { if (!quiet) { fresh(); $('msg').innerHTML = ''; } if (!S.sched) return start(); const wk = S.wk; await loadBase(); S.off = S.R = null; await official(); S.week = w; S.wk = wk; if (tab !== 'week') S.wk = await buildWeek(w); await show(true); } catch (e) { $('msg').innerHTML = `<p class="note err">Couldn't refresh, so this is the last data. ${esc(trouble(e))}</p>`; } }
 
 $('gateForm').onsubmit = e => { e.preventDefault(); const q = $('who').value.trim().replace(/^@/, ''); if (q) findLeagues(q); };
 $('sampleBtn').onclick = () => connect({ sample: true, league: 'sample', roster: 1 });
@@ -382,6 +401,7 @@ document.addEventListener('click', e => {
   else if (d.tab) { tab = d.tab; scrollTo(0, 0); show(); }
   else if (d.p) openPlayer(d.p).catch(x => { $('dlgIn').innerHTML = `<p class="note err">Couldn't load games: ${esc(x.message)}</p>`; });
   else if (d.idea) { const t = S.ideas[d.idea]; Object.assign(S.tr, { opp: t.rid, give: new Set(t.give.map(p => p.id)), get: new Set(t.get.map(p => p.id)) }); show(true).then(() => scrollTo({ top: $('checker').getBoundingClientRect().top + scrollY - 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })); }
+  else if (d.week) { S.week = +d.week; $('weekSel').value = d.week; S.wk = null; tab = 'week'; scrollTo(0, 0); show(); }
   else if (d.goal) { goal = d.goal; store.set('goal', goal); show(true); }
   else if (d.mark || d.unmark) { const k = markKey(S.week), m = store.get(k, {}); if (d.mark) m[d.mark] = S.wk.A.slots.find(s => s.id === d.mark).score; else delete m[d.unmark]; store.set(k, m); show(true); }
   else if (d.sort) { const [t, k] = d.sort.split(':'), s = sort[t]; sort[t] = { k, d: s.k === k ? -s.d : k === 'name' ? 1 : -1 }; show(true); }
