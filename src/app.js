@@ -10,7 +10,7 @@ const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.g
 const mdy = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const STAT = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', to: 'Turnovers', tpm: 'Threes made', dd: 'Double-double', td: 'Triple-double', bonus_pt_40p: '40+ point game', bonus_pt_50p: '50+ point game', bonus_ast_15p: '15+ assist game', bonus_reb_20p: '20+ rebound game', tf: 'Technical foul', ff: 'Flagrant foul', fgm: 'Shots made', fga: 'Shots taken', fgmi: 'Shots missed', ftm: 'Free throws made', fta: 'Free throws taken', ftmi: 'Free throws missed', tpa: 'Threes taken', tpmi: 'Threes missed', oreb: 'Offensive rebounds', dreb: 'Defensive rebounds', pf: 'Personal fouls' };
 
-const VERSION = 'Version 2.1, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
+const VERSION = 'Version 2.2, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
 let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0;
 
 /* ---------- loading ---------- */
@@ -114,7 +114,7 @@ function weekGames(id, w, stats, proj, fm) {
   });
 }
 const nameOf = rid => { const r = S.rosters.find(x => x.roster_id === rid), u = S.users.find(x => x.user_id === r?.owner_id); return u?.metadata?.team_name?.trim() || u?.display_name || 'Team ' + rid; };
-const markKey = w => `marks:${cfg.league}:${cfg.roster}:${w}`;
+const markKey = (w, rid = cfg.roster) => `marks:${cfg.league}:${rid}:${w}`;
 
 async function buildWeek(w) {
   const [ms, stats, proj] = await Promise.all([matchups(w), weekRows(w, 'stats'), w >= S.now ? weekRows(w, 'projections') : {}]);
@@ -122,20 +122,20 @@ async function buildWeek(w) {
   const names = S.lg.roster_positions.filter(p => !/^(BN|IR|TAXI)$/.test(p)), forms = {};
   const need = [...new Set([...(me?.players || []), ...(opp?.players || [])])].filter(id => id !== '0');
   await pool(need, async id => { forms[id] = await form(id, (me?.players || []).includes(id)); });
-  const marks = store.get(markKey(w), {});
-  const side = (m, mine) => {
+  const side = m => {
     if (!m) return { slots: [], bench: [] };
+    const marks = store.get(markKey(w, m.roster_id), {});
     const r = S.rosters.find(x => x.roster_id === m.roster_id), off = new Set([...(r?.reserve || []), ...(r?.taxi || [])]), st = m.starters || [];
     const slots = names.map((slot, i) => {
       const id = st[i]; if (!id || id === '0') return { slot, id: null, state: 'empty', open: true, score: null, games: [], all: [] };
-      const all = weekGames(id, w, stats, proj, forms[id]), k = marks[id], s = E.slotState(m.starters_points?.[i] || 0, all, mine && k != null ? k : null);
+      const all = weekGames(id, w, stats, proj, forms[id]), k = marks[id], s = E.slotState(m.starters_points?.[i] || 0, all, k ?? null);
       return { slot, id, ...s, open: s.state !== 'locked', all, games: all.filter(g => g.st === 'pre'), form: forms[id] };
     });
     for (const s of slots) if (s.state === 'live') { const g = s.all.find(x => x.st === 'live'), m2 = Math.max(S.avg[s.id] || 0, s.score); s.games.unshift({ ...E.makeGame(m2, E.shape(forms[s.id]?.all || []), 0, g), id: s.id }); s.games[0].x = s.games[0].x.map(x => Math.max(x, s.score)); }
     const bench = (m.players || []).filter(id => !st.includes(id) && !off.has(id)).map(id => ({ id, pos: who(id).pos, games: weekGames(id, w, stats, proj, forms[id]).filter(g => g.st === 'pre'), form: forms[id] }));
     E.assignBench(slots, bench); return { slots, bench };
   };
-  const A = side(me, true), B = side(opp, false), res = E.decide(A.slots, B.slots, goal);
+  const A = side(me), B = side(opp), res = E.decide(A.slots, B.slots, goal);
   return { w, me, opp, A, B, res, past: w < S.now };
 }
 
@@ -208,6 +208,7 @@ function card(s, past) {
   return `<div class="card">${pl(s.id, `${esc(s.slot)}, ${esc(who(s.id).team || 'no team')}`)}${mid}${dayList(s.all)}${note || btn ? `<div class="foot"><small>${note}</small>${btn}</div>` : ''}</div>`;
 }
 const B = () => S.wk?.opp;
+const theirLock = (s, past) => `<b>${f1(s.score)}</b>${past ? '' : s.state === 'locked' ? `<small>${s.how === 'you' ? 'locked' : 'locked on Sleeper'}</small>${s.how === 'you' ? `<button class="mini" data-opp data-unmark="${s.id}" aria-label="Undo lock for ${esc(who(s.id).name)}">Undo</button>` : ''}` : s.state === 'decide' ? `<button class="mini" data-opp data-mark="${s.id}" aria-label="They locked ${esc(who(s.id).name)}">They locked</button>` : s.state === 'live' ? '<small>playing now</small>' : s.call === 'final' ? '<small>final</small>' : ''}`;
 function drawScore() {
   const box = $('score'), k = S.wk; box.hidden = tab !== 'week'; if (box.hidden) return;
   if (!k?.me) { box.innerHTML = '<div class="wrap solo">No matchup for this week yet.</div>'; return; }
@@ -231,7 +232,7 @@ const views = {
     ${G.map(([t, d, L]) => `<div class="sech"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div><div class="cards">${L.map(s => card(s, k.past)).join('')}</div>`).join('')}
     ${k.past || cfg.sample ? '' : '<p class="note">Sleeper does not share which scores are locked. After you lock one there, tap “I locked this” to keep your totals right.</p>'}
     ${bench.length ? `<section><h2>Bench</h2><div class="scroll"><table><tr><th>Player</th><th>Games left</th><th>Worth this week</th></tr>${bench.map(b => `<tr><td>${pl(b.id, null, 's')}</td><td>${b.games.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${f1(b.v)}</td></tr>`).join('')}</table></div></section>` : ''}
-    ${k.opp ? `<section><h2>${esc(nameOf(k.opp.roster_id))}</h2><div class="scroll"><table><tr><th>Player</th>${k.past && !S.off.trust ? '<th>Best game</th>' : '<th>Has</th><th>Games left</th><th>Likely ends near</th>'}</tr>${k.B.slots.filter(s => s.id).map(s => `<tr><td>${pl(s.id, esc(s.slot), 's')}</td>${k.past && !S.off.trust ? `<td>${f1(Math.max(0, ...s.all.map(g => g.fp || 0)))}</td></tr>` : `<td>${f1(s.score)}${s.state === 'locked' ? ' locked' : ''}</td><td>${s.state === 'locked' ? 'done' : s.games.length || 'none'}</td><td>${f1(k.past || s.state === 'locked' || s.call === 'lock' || s.call === 'final' ? s.score : s.plan?.value)}</td></tr>`}`).join('')}</table></div></section>` : ''}`;
+    ${k.opp ? `<section><h2>${esc(nameOf(k.opp.roster_id))}</h2>${k.past || !k.B.slots.some(s => s.state === 'decide') ? '' : '<p class="mute" style="margin-bottom:10px">See a score they locked on Sleeper? Tap “They locked” and your win chance updates.</p>'}<div class="scroll"><table><tr><th>Player</th>${k.past && !S.off.trust ? '<th>Best game</th>' : '<th>Has</th><th>Games left</th><th>Likely ends near</th>'}</tr>${k.B.slots.filter(s => s.id).map(s => `<tr><td>${pl(s.id, esc(s.slot), 's')}</td>${k.past && !S.off.trust ? `<td>${f1(Math.max(0, ...s.all.map(g => g.fp || 0)))}</td></tr>` : `<td>${theirLock(s, k.past)}</td><td>${s.state === 'locked' ? 'done' : s.games.length || 'none'}</td><td>${f1(k.past || s.state === 'locked' || s.call === 'lock' || s.call === 'final' ? s.score : s.plan?.value)}</td></tr>`}`).join('')}</table></div></section>` : ''}`;
   },
   async players() {
     await rate(); const mine = S.rosters.find(r => r.roster_id === cfg.roster)?.players || [], rows = [];
@@ -403,7 +404,9 @@ document.addEventListener('click', e => {
   else if (d.idea) { const t = S.ideas[d.idea]; Object.assign(S.tr, { opp: t.rid, give: new Set(t.give.map(p => p.id)), get: new Set(t.get.map(p => p.id)) }); show(true).then(() => scrollTo({ top: $('checker').getBoundingClientRect().top + scrollY - 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })); }
   else if (d.week) { S.week = +d.week; $('weekSel').value = d.week; S.wk = null; tab = 'week'; scrollTo(0, 0); show(); }
   else if (d.goal) { goal = d.goal; store.set('goal', goal); show(true); }
-  else if (d.mark || d.unmark) { const k = markKey(S.week), m = store.get(k, {}); if (d.mark) m[d.mark] = S.wk.A.slots.find(s => s.id === d.mark).score; else delete m[d.unmark]; store.set(k, m); show(true); }
+  else if (d.mark || d.unmark) { // data-opp: the lock belongs to the opponent
+    const theirs = 'opp' in d, k = markKey(S.wk.w, theirs ? S.wk.opp.roster_id : cfg.roster), m = store.get(k, {}); if (d.mark) m[d.mark] = (theirs ? S.wk.B : S.wk.A).slots.find(s => s.id === d.mark).score; else delete m[d.unmark]; store.set(k, m); show(true);
+  }
   else if (d.sort) { const [t, k] = d.sort.split(':'), s = sort[t]; sort[t] = { k, d: s.k === k ? -s.d : k === 'name' ? 1 : -1 }; show(true); }
 });
 document.addEventListener('change', e => { if (e.target.id === 'pos') { S.pos = e.target.value; show(true); } if (e.target.id === 'hurt') { S.hurt = e.target.checked; show(true); } });
