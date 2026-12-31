@@ -1,0 +1,3 @@
+# Netlify serves the finished page as it is. No build step runs there.
+[build]
+  publish = "public"
