@@ -59,3 +59,25 @@ test('trade finder swaps surplus for need, helps both, and stays fair', () => {
 });
 test('trade finder never offers scraps for a star', () => assert.equal(E.findTrades([P('a', 22, 'PG'), P('b', 21, 'C')], [P('s', 60, 'PG'), P('c', 18, 'C')], ['PG', 'C'], 15).length, 0));
 test('level leans on the season, not the last few weeks', () => { near(E.trueLevel(40, 20, null), 35); near(E.trueLevel(40, 20, 45), 40); near(E.trueLevel(null, null, 30), 30); });
+
+const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10), DATES = Array.from({ length: 12 }, (_, i) => day(i));
+const man = (id, o = {}) => ({ id, team: 'AAA', pos: ['PG'], exp: 5, avg: 15, mpg: 20, gp: 30, prev: 15, games: DATES.map(d => ({ d, t: 'AAA', m: 20, fp: 15 })), ...o });
+test('forecast: more minutes lately and better play without an injured teammate both raise it', () => {
+  const plainMan = E.outlook([man('a')], { AAA: DATES }).a, more = E.outlook([man('a', { games: DATES.map((d, i) => ({ d, t: 'AAA', m: i > 6 ? 30 : 20, fp: 15 })) })], { AAA: DATES }).a;
+  assert.ok(more.pred > plainMan.pred + 1);
+  const star = man('s', { mpg: 34, avg: 40, games: DATES.slice(0, 7).map(d => ({ d, t: 'AAA', m: 34, fp: 40 })) }), up = { games: DATES.map((d, i) => ({ d, t: 'AAA', m: 20, fp: i > 6 ? 25 : 15 })) };
+  const o = E.outlook([man('a', up), star], { AAA: DATES }).a, solo = E.outlook([man('a', up)], { AAA: DATES }).a;
+  assert.equal(o.wo.id, 's'); assert.equal(o.wo.n, 5); assert.equal(o.outId, 's'); assert.ok(o.pred > solo.pred);
+});
+test('forecast: scales with the league scoring and never lists a player with too few games', () => {
+  const twice = p => ({ ...p, avg: p.avg * 2, prev: p.prev * 2, games: p.games.map(g => ({ ...g, fp: g.fp * 2 })) });
+  const a = E.outlook([man('a')], { AAA: DATES }).a, b = E.outlook([twice(man('a'))], { AAA: DATES }, 2).a; assert.ok(Math.abs(b.pred - 2 * a.pred) < 1e-9);
+  assert.equal(E.outlook([man('a', { games: [] })], { AAA: DATES }).a, undefined);
+  assert.ok(Math.abs(E.reach(20, 20) - .5) < 1e-6); assert.ok(E.reach(10, 20) < .01); assert.ok(E.reach(30, 20) > .99);
+});
+test('search: accents, initials, teams, punctuation and small typos', () => {
+  const L = [['Luka Dončić', 'LAL Los Angeles Lakers PG guard', 90], ['Shai Gilgeous-Alexander', 'OKC Oklahoma City Thunder PG guard', 95], ["Day'Ron Sharpe", 'BKN Brooklyn Nets C center', 50], ['Alperen Şengün', 'HOU Houston Rockets C center', 85], ['Luke Kennard', 'LAL Los Angeles Lakers SG guard', 40]].map(([name, words, rank]) => ({ name, words, rank }));
+  const f = q => E.search(L, q).map(p => p.name);
+  assert.deepEqual(f('doncic'), ['Luka Dončić']); assert.deepEqual(f('SGA'), ['Shai Gilgeous-Alexander']); assert.deepEqual(f('dayron'), ["Day'Ron Sharpe"]); assert.deepEqual(f('sengun'), ['Alperen Şengün']);
+  assert.deepEqual(f('lakers guard'), ['Luka Dončić', 'Luke Kennard']); assert.deepEqual(f('donkic'), ['Luka Dončić']); assert.deepEqual(f('zzzzz'), []); assert.equal(f('')[0], 'Shai Gilgeous-Alexander');
+});

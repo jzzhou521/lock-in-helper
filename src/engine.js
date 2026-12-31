@@ -183,6 +183,52 @@ const Engine = (() => {
     const seen = new Map(), pick = []; for (const t of out) { const k = [...t.give, ...t.get]; if (k.some(p => (seen.get(p) || 0) >= 2)) continue; k.forEach(p => seen.set(p, (seen.get(p) || 0) + 1)); pick.push(t); if (pick.length >= keep) break; }
     return pick;
   }
-  return { weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
+  /* ---- who is on the way up ---- */
+  /** Weights learned from past seasons (see README). Fantasy points are in Sleeper-standard units, minutes in minutes. */
+  const LOOK = { c: 0.836, season: 0.942, month: 0.142, five: 0.027, mins: 0.128, rise3: 0.311, vet: -0.427, last: 0.151, nolast: 0.287, fresh: 0.001, long: 0.005, back: -0.011, without: 0.233, withBack: -0.165, sd: 3.181 };
+  const role = pos => { const h = q => pos.includes(q), guard = h('PG') || h('SG'), big = h('C') || (h('PF') && !guard); return big ? 'big' : guard && !h('PF') ? 'guard' : 'wing'; };
+  const alike = (a, b) => { const x = role(a), y = role(b); return x === y || ((x === 'wing' || y === 'wing') && a.some(q => b.includes(q))); };
+  /** Expected average over the next four weeks, with the reasons.
+      players: [{id, team, pos, exp, avg, mpg, gp, prev, listed, games: [{d, t, m, fp}]}], games = played in the last 28 days, oldest first.
+      dates: finished game dates per team in that window. k: this league's points per Sleeper-standard point. */
+  function outlook(players, dates, k = 1, W = LOOK) {
+    const teams = {}, out = {};
+    for (const p of players) {
+      const all = dates[p.team] || [], on = new Set(p.games.map(g => g.d)), three = all.slice(-3), end = all[all.length - 1], gone = three.filter(d => !on.has(d)).length, share = all.length ? all.filter(d => !on.has(d)).length / all.length : 0;
+      const o = !!p.listed || (three.length === 3 && gone >= 2 && !on.has(end));
+      (teams[p.team] ||= []).push({ p, on, out: o, fresh: share < .6, back: !o && share >= .45 && on.has(end) });
+    }
+    for (const t of Object.values(teams)) for (const { p, out: hurt } of t) {
+      if (p.games.length < 3 || !(p.avg > 0)) continue;
+      const five = p.games.slice(-5), a = p.avg / k, near = t.filter(x => x.p !== p && x.p.mpg >= 20 && (x.out || x.back)), same = near.filter(x => alike(x.p.pos, p.pos)), sum = f => same.filter(f).reduce((n, x) => n + x.p.mpg, 0);
+      const apart = f => { let best = { d: 0 }; for (const x of near.filter(f)) { const g = p.games.filter(g => g.t === p.team && !x.on.has(g.d)); if (g.length < 2) continue; const m = avg(g.map(g => g.fp)), d = (m / k - a) * g.length / (g.length + 6); if (Math.abs(d) > Math.abs(best.d)) best = { d, id: x.p.id, n: g.length, m }; } return best; };
+      const wo = apart(x => x.out), wb = apart(x => x.back), m5 = avg(five.map(g => g.m)), f5 = avg(five.map(g => g.fp));
+      const x = { season: a, month: avg(p.games.map(g => g.fp)) / k - a, five: f5 / k - a, mins: m5 - p.mpg, rise3: p.exp === 2 || p.exp === 3 ? 1 : 0, vet: p.exp >= 10 ? 1 : 0, last: p.prev == null ? 0 : p.prev / k - a, nolast: p.prev == null ? 1 : 0,
+        fresh: sum(x => x.out && x.fresh), long: sum(x => x.out && !x.fresh), back: sum(x => x.back), without: wo.d, withBack: wb.d };
+      let y = W.c; for (const q in x) y += W[q] * x[q];
+      const top = f => same.filter(f).sort((u, v) => v.p.mpg - u.p.mpg)[0]?.p.id ?? null;
+      out[p.id] = { x, hurt, pred: Math.max(0, y) * k, up: Math.max(0, y) * k - p.avg, m5, f5, prev: p.prev, wo, wb, outId: top(x => x.out), backId: top(x => x.back) };
+    }
+    return out;
+  }
+  /** Chance of averaging at least `bar`, from how far past forecasts missed. */
+  const reach = (pred, bar, k = 1, W = LOOK) => { const z = (pred - bar) / (W.sd * k), t = 1 / (1 + .2316419 * Math.abs(z)), q = .3989423 * Math.exp(-z * z / 2) * t * (.3193815 + t * (-.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274)))); return z > 0 ? 1 - q : q; };
+  /* ---- player search ---- */
+  const plain = t => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ı/g, 'i').replace(/ø/g, 'o').replace(/ł/g, 'l').replace(/đ/g, 'd').replace(/['’.]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  const typos = (a, b) => { let r = Array.from({ length: b.length + 1 }, (_, i) => i); for (let i = 1; i <= a.length; i++) { const n = [i]; for (let j = 1; j <= b.length; j++) n[j] = Math.min(n[j - 1] + 1, r[j] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = n; } return r[b.length]; };
+  /** Finds players by name, initials, position, team or fantasy team. list: [{name, words, rank}]. Small typos are forgiven only when nothing matches exactly. */
+  function search(list, text) {
+    const q = plain(text).split(' ').filter(Boolean); if (!q.length) return [...list].sort((a, b) => b.rank - a.rank);
+    const hit = loose => list.map(p => {
+      const n = plain(p.name).split(' '), o = plain(p.words).split(' '), ini = n.map(x => x[0]).join(''); let s = 0;
+      for (const t of q) {
+        const own = n.some(x => x === t) ? 4 : n.some(x => x.startsWith(t)) ? 3 : n.join('').startsWith(t) || (t.length > 2 && ini === t) ? 3 : o.some(x => x === t) ? 2 : t.length > 2 && o.some(x => x.startsWith(t)) ? 1 : loose && t.length > 3 && n.some(x => typos(t, x) <= (t.length > 6 ? 2 : 1) || (x.length > t.length && typos(t, x.slice(0, t.length)) <= 1)) ? .5 : 0;
+        if (!own) return null; s += own;
+      }
+      return { p, s };
+    }).filter(Boolean).sort((a, b) => b.s - a.s || b.p.rank - a.p.rank).map(x => x.p);
+    const exact = hit(false); return exact.length ? exact : hit(true);
+  }
+  return { search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

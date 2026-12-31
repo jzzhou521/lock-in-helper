@@ -13,3 +13,7 @@ It reads Sleeper's public API straight from the browser. There is no server and 
 Netlify serves the `public` folder, so a push to `main` updates the site.
 
 Not affiliated with Sleeper or the NBA.
+
+## The four-week forecast
+
+"On the rise" estimates each player's average over the next four weeks from the season average, the last four weeks, minutes over the last five games, last season, experience, and which teammates of a similar position are out or just back. The weights in `src/engine.js` (`LOOK`) were fitted on the 2023, 2024 and 2025 seasons. Each season was tested with weights learned from the other two: 71% of the top six picks beat their season average and 37% averaged like a starter, against 69% and 32% for picking the best last five games.

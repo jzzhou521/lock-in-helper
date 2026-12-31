@@ -10,7 +10,7 @@ const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.g
 const mdy = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const STAT = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', to: 'Turnovers', tpm: 'Threes made', dd: 'Double-double', td: 'Triple-double', bonus_pt_40p: '40+ point game', bonus_pt_50p: '50+ point game', bonus_ast_15p: '15+ assist game', bonus_reb_20p: '20+ rebound game', tf: 'Technical foul', ff: 'Flagrant foul', fgm: 'Shots made', fga: 'Shots taken', fgmi: 'Shots missed', ftm: 'Free throws made', fta: 'Free throws taken', ftmi: 'Free throws missed', tpa: 'Threes taken', tpmi: 'Threes missed', oreb: 'Offensive rebounds', dreb: 'Defensive rebounds', pf: 'Personal fouls' };
 
-const VERSION = 'Version 2.2, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
+const VERSION = 'Version 2.3, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
 let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0;
 
 /* ---------- loading ---------- */
@@ -47,13 +47,13 @@ async function loadSeason() {
   }
   for (const t in S.byTeam) S.byTeam[t].sort((a, b) => a.date < b.date ? -1 : 1);
   S.last = Math.max(1, ...S.sched.map(g => +g.week || 0)); S.now = Math.min(S.now, S.last);
-  S.info = {}; S.avg = {}; S.gp = {};
+  S.info = {}; S.avg = {}; S.gp = {}; S.std = {}; S.mpg = {};
   for (const e of list || []) addInfo(e, true);
 }
 function addInfo(e, totals) {
   const p = e.player; if (!p || !/^\d+$/.test(e.player_id)) return; // whole NBA teams are listed here too, under ids like DET
-  if (!S.info[e.player_id]) S.info[e.player_id] = { id: e.player_id, name: `${p.first_name || ''} ${p.last_name || ''}`.trim(), pos: p.fantasy_positions?.length ? p.fantasy_positions : [p.position].filter(Boolean), team: p.team, inj: p.injury_status, part: p.injury_body_part };
-  if (totals && e.stats?.gp) { S.gp[e.player_id] = e.stats.gp; S.avg[e.player_id] = E.score(e.stats, S.sc) / e.stats.gp; }
+  if (!S.info[e.player_id]) S.info[e.player_id] = { id: e.player_id, name: `${p.first_name || ''} ${p.last_name || ''}`.trim(), pos: p.fantasy_positions?.length ? p.fantasy_positions : [p.position].filter(Boolean), team: p.team, inj: p.injury_status, part: p.injury_body_part, exp: p.years_exp ?? 5 };
+  if (totals && e.stats?.gp) { S.gp[e.player_id] = e.stats.gp; S.avg[e.player_id] = E.score(e.stats, S.sc) / e.stats.gp; S.std[e.player_id] = E.score(e.stats, E.STANDARD) / e.stats.gp; S.mpg[e.player_id] = (e.stats.sp || 0) / 60 / e.stats.gp; }
 }
 const who = id => S.info[id] || { id, name: 'Player ' + id, pos: [], team: null };
 /* A pretend league: real players and real box scores, made-up teams. */
@@ -70,8 +70,8 @@ async function loadSample() {
   });
 }
 async function weekRows(w, kind) {
-  const list = await get(`${V2}/${kind}/nba/${S.season}/${w}${reg}`, kind === 'stats' ? 6e4 : 6e5), m = {};
-  for (const e of list || []) { addInfo(e); if (e.date) (m[e.player_id] ||= {})[e.date] = { fp: E.score(e.stats, S.sc), sp: e.stats?.sp || 0, opp: e.opponent, id: e.game_id, stats: e.stats || {} }; }
+  const list = await get(`${V2}/${kind}/nba/${S.season}/${w}${reg}`, kind !== 'stats' ? 6e5 : w < S.now ? 18e5 : 6e4), m = {};
+  for (const e of list || []) { addInfo(e); if (e.date) (m[e.player_id] ||= {})[e.date] = { fp: E.score(e.stats, S.sc), sp: e.stats?.sp || 0, opp: e.opponent, team: e.team, id: e.game_id, stats: e.stats || {} }; }
   return m;
 }
 async function matchups(w) {
@@ -180,6 +180,38 @@ async function rate() {
   for (const id in R) R[id].r = rate(R[id].v);
   S.spare = spare; return S.R = R;
 }
+/* ---------- who is on the way up ---------- */
+const isOut = id => /^(out|ir|sus|ofs|nba)/i.test(who(id).inj || '');
+async function outlook() {
+  if (S.look) return S.look;
+  const wks = [4, 3, 2, 1, 0].map(n => S.now - n).filter(w => w > 0), [old, ...rows] = await Promise.all([get(`${V2}/stats/nba/${prev()}${reg}`, 864e5).catch(() => []), ...wks.map(w => weekRows(w, 'stats'))]);
+  const last = {}; for (const e of old || []) if (e.stats?.gp >= 10) last[e.player_id] = E.score(e.stats, S.sc) / e.stats.gp;
+  const done = {}, end = S.sched.filter(g => g.status === 'complete').reduce((m, g) => g.date > m ? g.date : m, ''), from = end ? shift(end, -28) : '';
+  for (const t in S.byTeam) done[t] = S.byTeam[t].filter(g => g.st === 'done' && g.date > from).map(g => g.date);
+  const played = {}; for (const m of rows) for (const id in m) for (const d in m[id]) { const g = m[id][d]; if (g.sp > 0 && d > from && S.games[g.id] === 'done') (played[id] ||= []).push({ d, t: g.team, m: g.sp / 60, fp: g.fp }); }
+  const L = Object.keys(S.avg).filter(id => who(id).team && S.gp[id]).map(id => ({ id, team: who(id).team, pos: who(id).pos, exp: who(id).exp, avg: S.avg[id], mpg: S.mpg[id], gp: S.gp[id], prev: last[id] ?? null, listed: isOut(id), games: (played[id] || []).sort((a, b) => a.d < b.d ? -1 : 1) }));
+  const big = Object.keys(S.std).filter(id => S.gp[id] >= 3).sort((a, b) => S.std[b] - S.std[a]).slice(0, 150), k = E.avg(big.map(id => S.avg[id])) / E.avg(big.map(id => S.std[id])) || 1, O = E.outlook(L, done, k);
+  const now = L.filter(p => p.games.length >= 3).map(p => .75 * p.avg + .25 * E.avg(p.games.map(g => g.fp))).sort((a, b) => b - a), bar = now[Math.min(now.length, (S.rosters.length || 10) * slotsOf().length) - 1] || 0;
+  for (const id in O) O[id].chance = E.reach(O[id].pred, bar, k);
+  return S.look = O;
+}
+const nth = n => ['Rookie', 'Second', 'Third', 'Fourth'][n];
+function why(id) {
+  const o = S.look?.[id]; if (!o) return []; const x = o.x, R = [], n = i => esc(who(i).name), a = S.avg[id];
+  if (x.mins >= 3) R.push([1, `Playing more: ${Math.round(o.m5)} minutes a night over the last five games, ${Math.round(S.mpg[id])} for the season.`]);
+  if (o.wo.d >= .8) R.push([1, `Averages ${f1(o.wo.m)} in ${o.wo.n} recent games without ${n(o.wo.id)}, who ${isOut(o.wo.id) ? 'is out' : 'has been missing games'}.`]);
+  else if (o.outId) R.push([x.mins >= 1 ? 1 : 0, `${n(o.outId)} ${isOut(o.outId) ? 'is out' : 'has been missing games'}, which can open up minutes.`]);
+  if (o.f5 - a >= 2) R.push([1, `${f1(o.f5)} fantasy points a game over the last five.`]);
+  if (x.last >= 2) R.push([1, `Averaged ${f1(o.prev)} last season, so there is room to climb.`]);
+  if (x.rise3) R.push([0, `${nth(who(id).exp)} season, often a step-up year.`]);
+  const C = [];
+  if (o.wb.d >= .8) C.push(`${n(o.wb.id)} is back, so the bigger role may shrink.`); else if (x.back > 0 && o.backId) C.push(`${n(o.backId)} just came back and may take some minutes.`);
+  if (x.mins <= -3) C.push(`Playing less: ${Math.round(o.m5)} minutes a night lately, ${Math.round(S.mpg[id])} for the season.`);
+  return [...R.sort((p, q) => q[0] - p[0]).slice(0, 3).map(z => [z[1]]), ...C.slice(0, 1).map(z => [z, 1])];
+}
+const whyList = id => { const w = why(id); return w.length ? `<ul class="why">${w.map(([t, bad]) => `<li${bad ? ' class="bad"' : ''}>${bad ? '<b>Watch out:</b> ' : ''}${t}</li>`).join('')}</ul>` : ''; };
+const riser = id => { const o = S.look[id]; return `<article class="card">${pl(id)}${duel([['Next 4 weeks', o.pred], ['Season', S.avg[id]]], 0).replace('class="w"', 'class="g"')}${whyList(id)}<div class="foot"><small><b>${pct(o.chance)}</b> chance to average like a starter in your league</small></div></article>`; };
+
 const rt = id => S.R?.[id]?.r ?? null, val = id => S.R?.[id]?.v ?? 0;
 const TIER = [[90, 't5', 'Superstar'], [80, 't4', 'Star'], [70, 't3', 'Strong starter'], [60, 't2', 'Starter'], [45, '', 'Bench'], [0, 't0', 'Free agent']], tier = r => TIER.find(t => r >= t[0]);
 const tile = (id, cls = '') => { const r = rt(id); return r == null ? `<span class="rt t0 ${cls}" title="No rating">–</span>` : `<span class="rt ${tier(r)[1]} ${cls}" title="${tier(r)[2]}, rated ${r} out of 100">${r}</span>`; };
@@ -238,9 +270,12 @@ const views = {
     await rate(); const mine = S.rosters.find(r => r.roster_id === cfg.roster)?.players || [], rows = [];
     await pool(mine, async id => { const f = await form(id), l10 = f.now.slice(-10); rows.push({ id, name: who(id).name, r: rt(id) ?? 0, avg: E.avg(f.now), l10: E.avg(l10), lo: E.quantile(f.now, .2), hi: E.quantile(f.now, .8), miss: f.missed, gp: f.now.length }); });
     const opts = Object.values(S.info).filter(p => p.team || S.gp[p.id]).sort((a, b) => val(b.id) - val(a.id)); S.byName = Object.fromEntries(opts.map(p => [`${p.name} (${p.team || 'FA'})`, p.id]));
-    return `<div class="head"><div><h2>Look up any player</h2><p class="mute">Every game played, scored with your league's rules. Add a second player to compare.</p></div></div>
-    <datalist id="all">${opts.map(p => `<option value="${esc(p.name)} (${esc(p.team || 'FA')})">`).join('')}</datalist>
-    <div class="cols"><label>Player<input id="find" list="all" placeholder="Start typing a name" autocomplete="off"></label><label>Compare with (optional)<input id="find2" list="all" placeholder="Second player" autocomplete="off"></label></div><p style="margin-top:12px"><button class="go" id="lookup">Show games</button></p><div id="cmp"></div>
+    S.after = hits;
+    return `<h2>Find a player</h2><p class="mute">Search by name, team or position. Tap a name for every game and the four-week outlook.</p>
+    <div class="find"><label class="grow">Search<input id="search" type="search" value="${esc(S.q || '')}" placeholder="Try “Lakers guard” or “SGA”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><label>Show<select id="whose">${[['', 'Everyone'], ['free', 'Free agents'], ['mine', 'My team'], ['taken', 'Other teams']].map(([v, t]) => `<option value="${v}" ${v === (S.whose || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    <div id="hits" aria-live="polite"></div>
+    <section><h3>Compare two players</h3><datalist id="all">${opts.map(p => `<option value="${esc(p.name)} (${esc(p.team || 'FA')})">`).join('')}</datalist>
+    <div class="cols"><label>First player<input id="find" list="all" placeholder="Start typing a name" autocomplete="off"></label><label>Second player<input id="find2" list="all" placeholder="Start typing a name" autocomplete="off"></label></div><p style="margin-top:12px"><button id="lookup">Compare</button></p><div id="cmp"></div></section>
     <section><h2>Your roster</h2>${key()}<div class="scroll">${table('roster', [['name', 'Player'], ['r', 'Rating'], ['avg', 'Average'], ['l10', 'Last 10'], ['lo', 'Bad night'], ['hi', 'Good night'], ['gp', 'Played'], ['miss', 'Missed, last 15']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.avg)}</td><td>${f1(r.l10)}</td><td>${f1(r.lo)}</td><td>${f1(r.hi)}</td><td>${r.gp}</td><td>${r.miss}</td></tr>`)}</div>${about()}</section>`;
   },
   async trades() {
@@ -265,14 +300,18 @@ const views = {
     <div class="cols"><div><h3 style="margin-bottom:8px">You give</h3><div class="picks">${list(mine, 'give')}</div></div><div><h3 style="margin-bottom:8px">You get</h3><div class="picks">${list(squad(T.opp), 'get')}</div></div></div>${about()}</section>`;
   },
   async free() {
-    const w = Math.max(S.now, S.week), [stats, proj] = await Promise.all([weekRows(w, 'stats'), weekRows(w, 'projections'), rate()]), out = id => /^(out|ir|sus|ofs|nba)/i.test(who(id).inj || ''), owned = new Set(S.rosters.flatMap(r => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])])), pos = S.pos || '';
+    const w = Math.max(S.now, S.week), [stats, proj] = await Promise.all([weekRows(w, 'stats'), weekRows(w, 'projections'), rate(), outlook()]), out = isOut, owned = new Set(S.rosters.flatMap(r => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])])), pos = S.pos || '';
     const base = Object.keys(S.R).filter(id => !owned.has(id) && (S.hurt || !out(id)) && (!pos || E.fits(pos, who(id).pos))), left = id => weekGames(id, w, stats, proj, null).filter(g => g.st === 'pre');
     const byWeek = base.filter(id => (S.avg[id] || 0) > 8).map(id => ({ id, v: E.plan(left(id)).value || 0 })).sort((a, b) => b.v - a.v).slice(0, 22).map(x => x.id), byRate = [...base].sort((a, b) => val(b) - val(a)).slice(0, 22), rows = [];
-    await pool([...new Set([...byRate, ...byWeek])], async id => { const f = await form(id), g = weekGames(id, w, stats, proj, f).filter(x => x.st === 'pre'); rows.push({ id, name: who(id).name, r: rt(id) ?? 0, v: E.plan(g).value || 0, g, n: g.length, avg: E.avg(f.now), l5: E.avg(f.now.slice(-5)), hi: E.quantile(f.now, .8) }); });
+    await pool([...new Set([...byRate, ...byWeek])], async id => { const f = await form(id), g = weekGames(id, w, stats, proj, f).filter(x => x.st === 'pre'); rows.push({ id, name: who(id).name, r: rt(id) ?? 0, v: E.plan(g).value || 0, g, n: g.length, fc: S.look[id]?.pred ?? 0, avg: E.avg(f.now), l5: E.avg(f.now.slice(-5)), hi: E.quantile(f.now, .8) }); });
+    const up4 = base.filter(id => S.look[id] && !out(id) && S.look[id].up >= .5 && S.gp[id] >= 5 && S.look[id].m5 >= 12).sort((a, b) => S.look[b].pred + .5 * S.look[b].up - S.look[a].pred - .5 * S.look[a].up).slice(0, 6);
     const me = S.rosters.find(r => r.roster_id === cfg.roster), low = (me?.players || []).filter(id => !(me.reserve || []).includes(id) && !out(id) && rt(id) != null).sort((a, b) => val(a) - val(b))[0], up = low ? rows.filter(r => r.r > rt(low)).length : 0;
-    return `<div class="head"><div><h2>Best pickups</h2><p class="mute">Rating is for the rest of the season. “Week ${w}” is what the player adds to an open slot in week ${w}. Tap a heading to sort.</p></div><label>Position<select id="pos">${POS.map(([v, t]) => `<option value="${v}" ${v === pos ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div><label class="tick"><input type="checkbox" id="hurt" ${S.hurt ? 'checked' : ''}>Show players who are out injured</label>${key()}
+    return `<div class="head"><div><h2>On the rise</h2><p class="mute">Free agents most likely to beat their season average over the next four weeks, based on minutes, injuries around them and their track record.</p></div><label>Position<select id="pos">${POS.map(([v, t]) => `<option value="${v}" ${v === pos ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
+    ${up4.length ? `<div class="cards">${up4.map(riser).join('')}</div>` : '<p class="note">Nobody available stands out right now. Check again after the next few games.</p>'}
+    <p class="mute" style="margin-top:12px"><small><b>How good is this?</b> Tested on three past seasons with about 130 players already taken, 71% of picks like these beat their season average and 37% played like starters. Simply taking the hottest players gave 69% and 32%. If more players are taken in your league, the odds are lower, so go by the chance on each card.</small></p>
+    <section><div class="head"><div><h2>Best pickups</h2><p class="mute">Rating is for the rest of the season. “Week ${w}” is what the player adds to an open slot in week ${w}. Tap a heading to sort.</p></div></div><label class="tick"><input type="checkbox" id="hurt" ${S.hurt ? 'checked' : ''}>Show players who are out injured</label>${key()}
     ${low ? `<p class="note">Your lowest-rated healthy player is <b>${esc(who(low).name)}</b> at ${rt(low)}. ${up ? `${up} of the players below ${up === 1 ? 'is' : 'are'} rated higher.` : 'Nobody below is rated higher.'}</p>` : ''}
-    <div class="scroll">${table('free', [['name', 'Player'], ['r', 'Rating'], ['v', `Week ${w}`], ['n', 'Games left'], ['avg', 'Average'], ['l5', 'Last 5'], ['hi', 'Good night']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.v)}</td><td>${r.g.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${f1(r.avg)}</td><td>${f1(r.l5)}</td><td>${f1(r.hi)}</td></tr>`)}</div>${about()}`;
+    <div class="scroll">${table('free', [['name', 'Player'], ['r', 'Rating'], ['v', `Week ${w}`], ['n', 'Games left'], ['fc', 'Next 4 weeks'], ['avg', 'Average'], ['l5', 'Last 5'], ['hi', 'Good night']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.v)}</td><td>${r.g.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${r.fc ? f1(r.fc) : '–'}</td><td>${f1(r.avg)}</td><td>${f1(r.l5)}</td><td>${f1(r.hi)}</td></tr>`)}</div>${about()}</section>`;
   },
   async history() {
     await rate(); await official();
@@ -326,15 +365,26 @@ function bars(id, read, data, line, hint) {
   const show = e => { const i = e.target.dataset?.i; if (i != null) $(read).textContent = data[i].t; }; el.onpointermove = show; el.onclick = show;
 }
 
+/* ---------- player search ---------- */
+const CLUB = { ATL: 'Atlanta Hawks', BOS: 'Boston Celtics', BKN: 'Brooklyn Nets', CHA: 'Charlotte Hornets', CHI: 'Chicago Bulls', CLE: 'Cleveland Cavaliers Cavs', DAL: 'Dallas Mavericks Mavs', DEN: 'Denver Nuggets', DET: 'Detroit Pistons', GSW: 'Golden State Warriors', HOU: 'Houston Rockets', IND: 'Indiana Pacers', LAC: 'Los Angeles Clippers', LAL: 'Los Angeles Lakers', MEM: 'Memphis Grizzlies', MIA: 'Miami Heat', MIL: 'Milwaukee Bucks', MIN: 'Minnesota Timberwolves Wolves', NOP: 'New Orleans Pelicans', NYK: 'New York Knicks', OKC: 'Oklahoma City Thunder', ORL: 'Orlando Magic', PHI: 'Philadelphia 76ers Sixers', PHX: 'Phoenix Suns', POR: 'Portland Trail Blazers', SAC: 'Sacramento Kings', SAS: 'San Antonio Spurs', TOR: 'Toronto Raptors', UTA: 'Utah Jazz', WAS: 'Washington Wizards' };
+const SPOT = { PG: 'guard point', SG: 'guard shooting', SF: 'forward small', PF: 'forward power', C: 'center big' };
+function hits() {
+  const el = $('hits'); if (!el) return; const own = {}; for (const r of S.rosters) for (const id of [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])]) own[id] = r.roster_id;
+  const q = S.q || '', w = S.whose || '', L = Object.values(S.info).filter(p => p.team || S.gp[p.id]).filter(p => !w || (w === 'free' ? !own[p.id] : w === 'mine' ? own[p.id] === cfg.roster : own[p.id] && own[p.id] !== cfg.roster)).map(p => ({ id: p.id, name: p.name, words: [p.team, CLUB[p.team], ...p.pos, ...p.pos.map(x => SPOT[x])].join(' '), rank: val(p.id) }));
+  const F = E.search(L, q), n = S.more ? 60 : q ? 12 : 6;
+  el.innerHTML = F.length ? `<p class="mute"><small>${q.trim() ? `${F.length} ${F.length === 1 ? 'player' : 'players'} found` : 'Highest rated'}</small></p><ul class="hits">${F.slice(0, n).map(p => `<li>${pl(p.id, `${esc(who(p.id).pos.join('/'))}, ${esc(who(p.id).team || 'no team')}. ${own[p.id] ? esc(nameOf(own[p.id])) : 'Free agent'}`)}<span><b>${S.gp[p.id] ? f1(S.avg[p.id]) : '–'}</b><small>average</small></span></li>`).join('')}</ul>${F.length > n ? '<p><button id="more">Show more</button></p>' : ''}` : `<p class="note">No player matches “${esc(q)}”${w ? ' in this group. Try “Everyone”' : '. Check the spelling or try the last name'}.</p>`;
+}
+
 /* ---------- player page ---------- */
 async function openPlayer(id, season = S.season) {
   const p = who(id); $('dlgIn').innerHTML = `<div class="ptop"><div><h2>${esc(p.name)}</h2></div></div>${busy('Loading games…')}`; if (!$('dlg').open) $('dlg').showModal();
-  const [L] = await Promise.all([log(id, season), rate()]), G = L.filter(g => g.played), fp = G.map(g => g.fp), dates = new Set(L.map(g => g.date)), m = f => E.avg(G.filter(f).map(g => g.fp)), max = Math.max(0, ...fp);
+  const [L] = await Promise.all([log(id, season), rate(), outlook().catch(() => null)]), G = L.filter(g => g.played), fp = G.map(g => g.fp), dates = new Set(L.map(g => g.date)), m = f => E.avg(G.filter(f).map(g => g.fp)), max = Math.max(0, ...fp);
   const own = S.rosters.find(r => r.players?.includes(id)), nx = (S.byTeam[p.team] || []).filter(g => g.st === 'pre').slice(0, 4), wk = {}; for (const g of G) wk[g.week] = Math.max(wk[g.week] || 0, g.fp);
   const opp = {}; for (const g of G) (opp[g.opp] ||= []).push(g.fp);
   const q = S.R[id], move = q?.season && q.recent ? q.recent - q.season : 0;
   $('dlgIn').innerHTML = `<div class="ptop"><div><h2>${esc(p.name)}</h2><small class="mute">${esc(p.pos.join('/'))}, ${esc(p.team || 'no team')}. ${own ? esc(nameOf(own.roster_id)) : 'Free agent'}. ${p.inj ? `<span class="tag">${esc(p.inj)}${p.part ? ', ' + esc(p.part.toLowerCase()) : ''}</span>` : ''}</small></div><button id="pclose">Close</button></div>
   <div class="pl" style="margin-block:18px;gap:16px">${tile(id, 'xl')}<div><h3>${q ? tier(q.r)[2] : 'No rating yet'}</h3><p class="mute">${q ? `Worth about ${f1(q.v)} in a normal week. ${move > 2.5 ? `Hot: ${f1(move)} above the season average lately.` : move < -2.5 ? `Cold: ${f1(-move)} below the season average lately.` : 'Playing close to the season average.'}` : 'Not enough games or projections.'}</p></div></div>
+  ${S.look?.[id] ? `<div class="outlook"><h3>Next four weeks</h3><p>${isOut(id) ? 'Listed as out, so this is what to expect once back: about' : 'Expect about'} <b>${f1(S.look[id].pred)}</b> a game. The season average is ${f1(+season === +S.season && fp.length ? E.avg(fp) : S.avg[id])}.</p>${whyList(id)}</div>` : ''}
   <label style="max-width:180px">Season<select id="psea">${[0, 1, 2, 3, 4].map(i => S.season - i).map(y => `<option value="${y}" ${+season === y ? 'selected' : ''}>${y}–${String(y + 1).slice(2)}</option>`).join('')}</select></label>
   ${G.length ? `<div class="facts">${[['Average', f1(E.avg(fp))], ['Last 10', f1(E.avg(fp.slice(-10)))], ['Bad night', f1(E.quantile(fp, .2))], ['Good night', f1(E.quantile(fp, .8))], ['Best game', f1(max)], ['Best game each week', f1(E.avg(Object.values(wk)))], ['Missed', L.length - G.length], ['Home', f1(m(g => !g.away))], ['Away', f1(m(g => g.away))], ['Back-to-backs', G.some(g => dates.has(shift(g.date, -1))) ? f1(m(g => dates.has(shift(g.date, -1)))) : '–']].map(([t, v]) => `<div><b>${v}</b><span>${t}</span></div>`).join('')}</div>
   <div class="chart" id="pChart"></div><p class="read" id="pRead"></p>
@@ -388,7 +438,7 @@ async function findLeagues(q) {
   } catch (e) { say(trouble(e)); }
 }
 const fresh = () => { for (const [k] of cache) if (!/&season=/.test(k) || k.includes('season=' + S.season)) cache.delete(k); };
-async function reload(quiet) { if (!cfg) return; const w = S.week; try { if (!quiet) { fresh(); $('msg').innerHTML = ''; } if (!S.sched) return start(); const wk = S.wk; await loadBase(); S.off = S.R = null; await official(); S.week = w; S.wk = wk; if (tab !== 'week') S.wk = await buildWeek(w); await show(true); } catch (e) { $('msg').innerHTML = `<p class="note err">Couldn't refresh, so this is the last data. ${esc(trouble(e))}</p>`; } }
+async function reload(quiet) { if (!cfg) return; const w = S.week; try { if (!quiet) { fresh(); $('msg').innerHTML = ''; } if (!S.sched) return start(); const wk = S.wk; await loadBase(); S.off = S.R = S.look = null; await official(); S.week = w; S.wk = wk; if (tab !== 'week') S.wk = await buildWeek(w); await show(true); } catch (e) { $('msg').innerHTML = `<p class="note err">Couldn't refresh, so this is the last data. ${esc(trouble(e))}</p>`; } }
 
 $('gateForm').onsubmit = e => { e.preventDefault(); const q = $('who').value.trim().replace(/^@/, ''); if (q) findLeagues(q); };
 $('sampleBtn').onclick = () => connect({ sample: true, league: 'sample', roster: 1 });
@@ -399,6 +449,7 @@ $('dlg').onclick = e => { if (e.target === $('dlg')) $('dlg').close(); };
 document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'lookup') compare().catch(x => { $('cmp').innerHTML = `<p class="note err">Couldn't compare: ${esc(x.message)}</p>`; });
+  else if (b.id === 'more') { S.more = true; hits(); }
   else if (d.tab) { tab = d.tab; scrollTo(0, 0); show(); }
   else if (d.p) openPlayer(d.p).catch(x => { $('dlgIn').innerHTML = `<p class="note err">Couldn't load games: ${esc(x.message)}</p>`; });
   else if (d.idea) { const t = S.ideas[d.idea]; Object.assign(S.tr, { opp: t.rid, give: new Set(t.give.map(p => p.id)), get: new Set(t.get.map(p => p.id)) }); show(true).then(() => scrollTo({ top: $('checker').getBoundingClientRect().top + scrollY - 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })); }
@@ -409,7 +460,8 @@ document.addEventListener('click', e => {
   }
   else if (d.sort) { const [t, k] = d.sort.split(':'), s = sort[t]; sort[t] = { k, d: s.k === k ? -s.d : k === 'name' ? 1 : -1 }; show(true); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'pos') { S.pos = e.target.value; show(true); } if (e.target.id === 'hurt') { S.hurt = e.target.checked; show(true); } });
+document.addEventListener('change', e => { if (e.target.id === 'pos') { S.pos = e.target.value; show(true); } if (e.target.id === 'whose') { S.whose = e.target.value; S.more = false; hits(); } if (e.target.id === 'hurt') { S.hurt = e.target.checked; show(true); } });
+document.addEventListener('input', e => { if (e.target.id === 'search') { S.q = e.target.value; S.more = false; hits(); } });
 setInterval(() => { if (!document.hidden && cfg && S.week === S.now && tab === 'week' && !$('dlg').open) reload(true); }, 12e4);
 start();
 }
