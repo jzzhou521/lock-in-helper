@@ -17,3 +17,11 @@ Not affiliated with Sleeper or the NBA.
 ## The four-week forecast
 
 "On the rise" estimates each player's average over the next four weeks from the season average, the last four weeks, minutes over the last five games, last season, experience, and which teammates of a similar position are out or just back. The weights in `src/engine.js` (`LOOK`) were fitted on the 2023, 2024 and 2025 seasons. Each season was tested with weights learned from the other two: 71% of the top six picks beat their season average and 37% averaged like a starter, against 69% and 32% for picking the best last five games.
+
+## Other things the numbers rest on
+
+- **Game forecasts** mix Sleeper's projection (60%) with the player's last 25 games (40%) and trim 3%. Projections alone ran about a point high. The mix had the smallest error in both 2024 and 2025 (6.99 and 6.75, against 7.08 and 6.86).
+- **Opponents** are only used for later weeks. Sleeper's projections already allow for them, and counting them twice made this week's forecasts worse.
+- **Tip-off times and live status** come from an undocumented Sleeper address. If it stops answering, the app shows days instead of times.
+
+`src/icon.svg` is the source of the icons in `public/`. `node build.js` writes `public/index.html`; the other files in `public/` are kept as they are.

@@ -81,3 +81,23 @@ test('search: accents, initials, teams, punctuation and small typos', () => {
   assert.deepEqual(f('doncic'), ['Luka Dončić']); assert.deepEqual(f('SGA'), ['Shai Gilgeous-Alexander']); assert.deepEqual(f('dayron'), ["Day'Ron Sharpe"]); assert.deepEqual(f('sengun'), ['Alperen Şengün']);
   assert.deepEqual(f('lakers guard'), ['Luka Dončić', 'Luke Kennard']); assert.deepEqual(f('donkic'), ['Luka Dončić']); assert.deepEqual(f('zzzzz'), []); assert.equal(f('')[0], 'Shai Gilgeous-Alexander');
 });
+
+test('game forecast mixes projection and form, and copes with either missing', () => {
+  assert.ok(Math.abs(E.expect(30, 20) - .97 * 26) < 1e-9); assert.equal(E.expect(0, 20), 20); assert.ok(Math.abs(E.expect(20, 0) - 19) < 1e-9); assert.equal(E.expect(undefined, undefined), 0);
+});
+test('softness: teams that give up more rate above 1, and few games count for less', () => {
+  const g = (opp, n, fp) => Array.from({ length: n }, (_, i) => ({ opp, date: 'd' + i, fp })), s = E.softness([...g('SOFT', 20, 120), ...g('HARD', 20, 80)]), few = E.softness([...g('SOFT', 2, 120), ...g('HARD', 20, 80)]);
+  assert.ok(s.SOFT > 1.1 && s.HARD < .9); assert.ok(few.SOFT < s.SOFT && few.SOFT > 1);
+});
+test('a four-game week is worth more than two games, and no games is worth nothing', () => {
+  const v = n => E.weekValue(25, [], 0, Array(n).fill(1)); assert.ok(v(4) > v(3) && v(3) > v(2)); assert.equal(v(0), 0);
+});
+test('add/drop: drops the weakest, never a better player, and uses an open spot first', () => {
+  const p = (id, v, pos = ['PG']) => ({ id, v, pos }), mine = [p('star', 50), p('ok', 25), p('weak', 12)], free = [p('good', 30), p('meh', 14), p('bad', 5)], slots = ['PG', 'UTIL', 'UTIL'];
+  const m = E.addDrop(mine, free, slots, 10, false); assert.equal(m[0].add.id, 'good'); assert.equal(m[0].drop.id, 'weak'); assert.ok(Math.abs(m[0].gain - 18) < 1e-9); assert.ok(!m.some(x => x.drop.id === 'star' || x.add.id === 'bad'));
+  assert.equal(E.addDrop(mine, free, slots, 10, true)[0].drop, null); assert.deepEqual(E.addDrop([p('a', 50)], [p('b', 20)], ['PG'], 10, false), []);
+});
+test('calendar: one alert per deadline, in UTC, escaped and folded', () => {
+  const c = E.calendar([{ at: new Date('2027-01-03T01:00:00Z'), title: 'Lock check: Dončić, Maxey', text: 'x'.repeat(200) }]);
+  assert.ok(c.includes('DTSTART:20270103T001500Z\r\n') && c.includes('DTEND:20270103T010000Z\r\n') && c.includes('SUMMARY:Lock check: Dončić\\, Maxey')); assert.equal(c.match(/BEGIN:VALARM/g).length, 1); assert.ok(c.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+});

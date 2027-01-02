@@ -7,7 +7,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Lock-In">
 <meta name="theme-color" content="#35186f">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='16' height='32' fill='%2335186f'/%3E%3Crect x='16' width='16' height='32' fill='%23007a74'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Cpath fill=%22%2335186f%22 d=%22M0 0h256v512H0z%22/%3E%3Cpath fill=%22%23007a74%22 d=%22M256 0h256v512H256z%22/%3E%3Cpath d=%22M176 236v-44a80 80 0 0 1 160 0v44%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%2236%22/%3E%3Ccircle cx=%22256%22 cy=%22296%22 r=%22118%22 fill=%22%23f5b81c%22/%3E%3Cg fill=%22none%22 stroke=%22%232a1a00%22 stroke-width=%2211%22%3E%3Cpath d=%22M256 178v236M138 296h236%22/%3E%3Cpath d=%22M172.600 212.600a118 118 0 0 1 0 166.800M339.400 212.600a118 118 0 0 0 0 166.800%22/%3E%3C/g%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&display=swap">
 <style>
 :root{color-scheme:light dark;
@@ -61,7 +62,12 @@ section{margin-top:34px}section>h2,section>h3{margin-bottom:10px}
 th button{min-height:32px;border:0;background:none;padding:0;font-size:14px;color:inherit}th[aria-sort] button{color:var(--ink);font-weight:800;text-decoration:underline;text-underline-offset:4px}
 td small{display:block;color:var(--mute);line-height:1.3}.mini{display:block;margin:6px 0 0 auto;padding:6px 10px;font-size:14px;white-space:nowrap}
 tr.me td{background:var(--bg);font-weight:700}
-@media(max-width:600px){td:first-child,th:first-child{position:sticky;left:0;background:var(--card);max-width:52vw;white-space:normal}tr.me td:first-child{background:var(--bg)}th,td{padding-inline:9px}table{font-size:15px}.bar h1{font-size:16px;font-stretch:100%}}
+.ph{display:none}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.grid td:not(:first-child),.grid th:not(:first-child){text-align:center}.grid .up{background:light-dark(#bfe3e0,#1c4f55);color:light-dark(#00423e,#d6fffb);font-weight:800}.grid .dn{color:var(--hot);font-weight:800}.grid th.po{color:var(--ink);font-weight:800;box-shadow:inset 0 -3px 0 var(--gold)}.key i.up{background:light-dark(#bfe3e0,#1c4f55)}.key i.dn{background:var(--hot)}.key i.po{background:var(--gold)}
+@media(max-width:600px){.ph{display:block}th,td{padding-inline:8px;white-space:normal}td:first-child{overflow-wrap:anywhere}table{font-size:15px}th{line-height:1.2}
+.sortby{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}.sortby select{width:auto;margin:0;flex:1}
+.stack,.stack tbody{display:block}.stack tr:first-child{display:none}.stack tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 10px;padding:14px;border-bottom:1px solid var(--line)}.stack tr:last-child{border:0}.stack td{display:block;border:0;padding:0;text-align:start;font-weight:750}.stack td:before{content:attr(data-l);display:block;font-size:13px;font-weight:500;color:var(--mute);line-height:1.3}.stack td:first-child{grid-column:1/-1;grid-row:1;padding-inline-start:46px;min-height:36px;font-weight:400}.stack td:first-child:before,.stack td:nth-child(2):before{display:none}.stack td:nth-child(2){grid-column:1/-1;grid-row:1;width:36px}
+.log th:nth-child(n+3),.log td:nth-child(n+3){display:none}
+.grid .me td:not(:first-child){font-size:13.5px;letter-spacing:-.02em}.grid th,.grid td{padding-inline:3px;text-align:center}.grid th:first-child,.grid td:first-child{text-align:start;padding-inline-start:12px;width:40%}.bar h1{font-size:16px;font-stretch:100%}}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(94px,1fr));gap:14px 16px;margin-block:16px}.facts b{display:block;font-size:25px;font-weight:850;line-height:1.1;letter-spacing:-.02em}.facts span{font-size:14px;color:var(--mute);line-height:1.3;display:block}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px 28px}
 .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}label{display:block;font-size:14px;font-weight:650}label input,label select{display:block;width:100%;margin-top:4px}
@@ -70,6 +76,17 @@ tr.me td{background:var(--bg);font-weight:700}
 .why{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px;line-height:1.4}.why .bad{color:var(--mute)}.why .bad b{color:var(--hot)}.outlook{margin-bottom:18px}.outlook .why{margin-top:8px}
 .find{display:grid;grid-template-columns:1fr auto;gap:12px;margin:14px 0 10px}.find input{width:100%}@media(max-width:460px){.find{grid-template-columns:1fr}}
 .hits{list-style:none;margin:6px 0 0;padding:0 14px;background:var(--card);border:1.5px solid var(--line);border-radius:8px}.hits li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.hits li:first-child{border:0}.hits li>span:last-child{text-align:right;flex:none}.hits li>span small{display:block;color:var(--mute)}
+.hits li>span .mini{margin-top:6px}.hits li>span b{font-size:18px;font-weight:850;font-variant-numeric:tabular-nums}
+/* sections inside a tab */
+.sub{display:flex;gap:4px;background:var(--line);padding:4px;border-radius:9px;margin-bottom:20px;max-width:520px}.sub button{flex:1;border:0;background:none;min-height:40px;padding:4px 6px;font-size:14.5px;line-height:1.15}.sub [aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:800}
+.more{margin-top:16px}.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px;font-weight:650;font-size:15px;list-style:none}.more summary::-webkit-details-marker{display:none}.more summary:before{content:"+";font-size:22px;font-weight:500;width:16px}.more[open] summary:before{content:"–"}.more p{font-size:15px}
+.all{padding:12px 14px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:8px;align-items:start}.row{background:var(--card);border:1.5px solid var(--line);border-radius:8px}.row summary{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;list-style:none;min-height:66px}.row summary::-webkit-details-marker{display:none}.row summary:after{content:"";flex:none;width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}.row[open] summary:after{transform:rotate(225deg) translate(-2px,-2px)}
+.row .who{flex:1}.row .who b{display:block;line-height:1.2}.row small{color:var(--mute);line-height:1.3;display:block}.row small .tag{white-space:nowrap}.num{text-align:end;flex:none}.num b{font-size:20px;font-weight:850;line-height:1.1;display:block;font-variant-numeric:tabular-nums}.in2{display:grid;gap:12px;padding:4px 14px 12px}.in2 .foot{display:flex;gap:12px;justify-content:space-between;align-items:center}.in2 .link{justify-self:start;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+/* to do */
+.todo{margin:0 0 22px;background:var(--card);border:2.5px solid var(--ink);border-radius:10px;padding:16px}.todo ul{list-style:none;margin:0;padding:0}.todo li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.todo li:first-child{border:0;padding-top:4px}.todo li b{display:block;line-height:1.25}.todo li small{display:block;color:var(--mute);line-height:1.35;margin-top:2px}.todo>p{margin-top:8px}.todo>button{margin-top:12px}.todo .now b{color:var(--hot)}
+@media(max-width:520px){.todo li>button{grid-column:2/-1;justify-self:start;margin-top:6px}}
+.aim{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:22px}.warn{padding:0 14px 12px;font-size:15px}.warn b{color:var(--hot)}
 /* trades */
 .trade{background:var(--card);border:1.5px solid var(--line);border-radius:8px;overflow:hidden}.trade h3{padding:12px 14px 0;font-size:16px}
 .swap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:10px 14px 14px}.swap>div>p{font-size:14px;color:var(--mute);font-weight:650;margin-bottom:6px}.swap .pl{margin-top:8px;gap:8px}.swap .link{font-size:15px;line-height:1.2}
@@ -81,7 +98,7 @@ dialog{border:0;border-radius:10px;padding:0;width:min(820px,calc(100vw - 16px))
 .chart svg{display:block;width:100%;height:190px}.chart rect.b{fill:var(--bar)}.chart rect.b.on{fill:var(--teal)}.chart text{fill:var(--mute);font-size:13px}.read{min-height:24px;font-size:15px}
 #gate{min-height:100dvh;background:linear-gradient(180deg,#35186f 80%,#007a74 80%);color:#fff}#gate>div{max-width:560px;margin:auto;padding:12vh 18px 40px}#gate h1{font-size:clamp(42px,12vw,66px);font-weight:900;margin-bottom:16px}
 #gate form{display:flex;gap:8px;margin-block:22px 10px}#gate input{flex:1;background:#fff;color:#1d0f3d;border-color:#fff}#gate .go{background:var(--gold);border-color:var(--gold);color:#2a1a00}#gate .note{background:#fff;color:#1d0f3d}.pick{display:grid;gap:8px;margin-top:16px}#gate .pick button,#gate #sampleBtn{text-align:start;background:#fff;color:#1d0f3d;border-color:#fff}
-.busy{padding-block:40px;color:var(--mute)}
+.busy{padding-block:16px;color:var(--mute)}.busy i{display:block;height:112px;margin-top:12px;border-radius:8px;background:var(--line);opacity:.55;animation:b 1.4s ease-in-out infinite alternate}.busy i:nth-of-type(2){animation-delay:.2s}.busy i:nth-of-type(3){animation-delay:.4s}@keyframes b{to{opacity:.25}}@media(prefers-reduced-motion:reduce){.busy i{animation:none}}
 </style>
 </head>
 <body>
@@ -243,7 +260,17 @@ const Engine = (() => {
   }
   /* ---- ratings and trades ---- */
   /** What a player is worth to a Lock-In slot in a normal three-game week. */
-  const weekValue = (mean, fps, missed) => { const sh = shape(fps); return mean > 0 ? plan([0, 1, 2].map(i => makeGame(mean, sh, sitChance('', missed, i)))).value : 0; };
+  const weekValue = (mean, fps, missed, games = [1, 1, 1]) => { const sh = shape(fps); return mean > 0 && games.length ? plan(games.map((f, i) => makeGame(mean * f, sh, sitChance('', missed, i)))).value : 0; };
+  /** One game's expected score. Sleeper's projections ran about a point high in 2024 and 2025; this mix with the
+      last 25 games, trimmed 3%, had the smallest error in both. Projections already allow for the opponent. */
+  const expect = (proj, form) => proj > 0 && form > 0 ? .97 * (.6 * proj + .4 * form) : proj > 0 ? .95 * proj : form || 0;
+  /** How much more or less than usual players score against each team, steadied for few games. rows: [{opp, date, fp}]. */
+  function softness(rows) {
+    const T = {}, out = {}; for (const g of rows) { const t = T[g.opp] ||= {}; t[g.date] = (t[g.date] || 0) + g.fp; }
+    const M = Object.entries(T).map(([t, d]) => [t, avg(Object.values(d)), Object.keys(d).length]), all = avg(M.map(x => x[1]));
+    for (const [t, m, n] of M) out[t] = all > 0 ? 1 + (m / all - 1) * n / (n + 10) : 1;
+    return out;
+  }
   /** Season average steadied with the last four weeks. A 25% weight on recent games predicted the next
       eight weeks best over three seasons of logs. Sleeper's own projection, when there is one, counts for half. */
   function trueLevel(season, recent, proj) {
@@ -286,6 +313,24 @@ const Engine = (() => {
     const seen = new Map(), pick = []; for (const t of out) { const k = [...t.give, ...t.get]; if (k.some(p => (seen.get(p) || 0) >= 2)) continue; k.forEach(p => seen.set(p, (seen.get(p) || 0) + 1)); pick.push(t); if (pick.length >= keep) break; }
     return pick;
   }
+  /** Best single add/drop moves. mine and free: [{id, pos, v}] with v = points a week; openSpot: no drop needed. */
+  function addDrop(mine, free, slots, spare, openSpot, keep = 5, least = .3) {
+    const base = teamValue(mine, slots, spare), all = [], uses = {}, adds = new Set();
+    const pool = [...free].sort((a, b) => b.v - a.v).slice(0, 40);
+    for (const a of pool) for (const d of openSpot ? [null] : mine) {
+      if (d && d.v >= a.v) continue;
+      const gain = teamValue(mine.filter(p => p !== d).concat(a), slots, spare) - base; if (gain >= least) all.push({ add: a, drop: d, gain });
+    }
+    all.sort((a, b) => b.gain - a.gain || b.add.v - a.add.v);
+    return all.filter(m => { const k = m.drop?.id; if (adds.has(m.add.id) || (k && uses[k] >= 3)) return false; adds.add(m.add.id); if (k) uses[k] = (uses[k] || 0) + 1; return true; }).slice(0, keep);
+  }
+  /** Calendar file with one reminder per deadline. events: [{at: Date, title, text}]; the alert comes `lead` minutes before. */
+  function calendar(events, lead = 45, now = new Date()) {
+    const z = d => d.toISOString().replace(/[-:]|\.\d+/g, ''), t = x => String(x).replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+    const fold = l => { const out = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } return [...out, cur].join('\r\n'); };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lock-In helper//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flatMap(e => ['BEGIN:VEVENT', `UID:lockin-${z(e.at)}@lock-in-helper`, `DTSTAMP:${z(now)}`, `DTSTART:${z(new Date(e.at - lead * 6e4))}`, `DTEND:${z(e.at)}`, `SUMMARY:${t(e.title)}`, `DESCRIPTION:${t(e.text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${t(e.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+
   /* ---- who is on the way up ---- */
   /** Weights learned from past seasons (see README). Fantasy points are in Sleeper-standard units, minutes in minutes. */
   const LOOK = { c: 0.836, season: 0.942, month: 0.142, five: 0.027, mins: 0.128, rise3: 0.311, vet: -0.427, last: 0.151, nolast: 0.287, fresh: 0.001, long: 0.005, back: -0.011, without: 0.233, withBack: -0.165, sd: 3.181 };
@@ -332,7 +377,7 @@ const Engine = (() => {
     }).filter(Boolean).sort((a, b) => b.s - a.s || b.p.rank - a.p.rank).map(x => x.p);
     const exact = hit(false); return exact.length ? exact : hit(true);
   }
-  return { search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
+  return { expect, softness, addDrop, calendar, search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -350,8 +395,8 @@ const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.g
 const mdy = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const STAT = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', to: 'Turnovers', tpm: 'Threes made', dd: 'Double-double', td: 'Triple-double', bonus_pt_40p: '40+ point game', bonus_pt_50p: '50+ point game', bonus_ast_15p: '15+ assist game', bonus_reb_20p: '20+ rebound game', tf: 'Technical foul', ff: 'Flagrant foul', fgm: 'Shots made', fga: 'Shots taken', fgmi: 'Shots missed', ftm: 'Free throws made', fta: 'Free throws taken', ftmi: 'Free throws missed', tpa: 'Threes taken', tpmi: 'Threes missed', oreb: 'Offensive rebounds', dreb: 'Defensive rebounds', pf: 'Personal fouls' };
 
-const VERSION = 'Version 2.3, December 31, 2026'; // shown at the bottom of Scoring; change it with every update
-let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0;
+const VERSION = 'Version 3.0, January 2, 2027'; // shown at the bottom of Scoring; change it with every update
+let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0, sub = {};
 
 /* ---------- loading ---------- */
 let blocked = false; // true when the page is open somewhere that forbids outside connections, such as an in-app preview
@@ -382,8 +427,8 @@ async function loadSeason() {
   S.sched = sched || []; S.games = {}; S.byTeam = {};
   for (const g of S.sched) {
     if (/postp|cancel/.test(g.status)) continue;
-    const st = g.status === 'complete' ? 'done' : g.status === 'pre_game' ? 'pre' : 'live'; S.games[g.game_id] = st;
-    for (const [a, b, home] of [[g.home, g.away, 1], [g.away, g.home, 0]]) (S.byTeam[a?.team] ||= []).push({ date: g.date, week: +g.week, opp: b?.team, home, st, id: g.game_id });
+    const st = stage(g.status); S.games[g.game_id] = st;
+    for (const [a, b, home] of [[g.home, g.away, 1], [g.away, g.home, 0]]) (S.byTeam[a?.team] ||= []).push({ date: g.date, week: +g.week, team: a?.team, opp: b?.team, home, st, id: g.game_id, gid: g.game_id });
   }
   for (const t in S.byTeam) S.byTeam[t].sort((a, b) => a.date < b.date ? -1 : 1);
   S.last = Math.max(1, ...S.sched.map(g => +g.week || 0)); S.now = Math.min(S.now, S.last);
@@ -432,6 +477,19 @@ async function log(id, season = S.season) {
   }
   return out.sort((a, b) => a.date < b.date ? -1 : 1);
 }
+/* Exact tip-off times and up-to-the-minute game status. Sleeper's schedule feed has only dates and can run 10 to 20
+   minutes behind during games, so these come from the address its own app uses. That one is undocumented: if it
+   ever stops answering, the app falls back to the schedule and shows days instead of times. */
+const askTips = new Map(), stage = x => x === 'complete' ? 'done' : x === 'pre_game' ? 'pre' : 'live';
+async function tips(w) {
+  const k = S.season + ':' + w, old = askTips.get(k); S.tips ||= {};
+  if (!old || Date.now() - old.t > 3e4) { const p = fetch(V2 + '/graphql', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: `query { scores(sport: "nba", season_type: "regular", season: "${+S.season}", week: ${+w}) { game_id start_time status } }` }) }).then(r => r.json()).then(j => j.data.scores).catch(() => { askTips.delete(k); return []; }); askTips.set(k, { t: Date.now(), p }); }
+  const now = {}; for (const g of await askTips.get(k)?.p || []) { if (g.start_time) S.tips[g.game_id] = new Date(g.start_time); if (g.status && g.game_id in S.games && !/postp|cancel/.test(g.status)) S.games[g.game_id] = now[g.game_id] = stage(g.status); }
+  for (const t in S.byTeam) for (const g of S.byTeam[t]) if (now[g.gid]) g.st = now[g.gid];
+}
+const tipOf = g => S.tips?.[g.gid] || null, localDay = t => t.toLocaleDateString('en-CA');
+const when = g => { const t = tipOf(g); return t ? `${t.toLocaleDateString('en-US', { weekday: 'short' })} ${t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : dow(g.date); };
+const isToday = g => { const t = tipOf(g), n = new Date(); return t ? localDay(t) === localDay(n) : g.date === n.toLocaleDateString('en-CA', { timeZone: 'America/New_York' }); };
 const prev = () => String(S.season - 1);
 async function form(id, deep) {
   const [a, b] = await Promise.all([log(id).catch(() => []), deep ? log(id, prev()).catch(() => []) : []]);
@@ -448,7 +506,7 @@ function weekGames(id, w, stats, proj, fm) {
   return list.map(g => {
     const r = rows[g.date];
     if (g.st !== 'pre') return { ...g, fp: r?.fp || 0, played: (r?.sp || 0) > 0, stats: r?.stats };
-    const q = proj[id]?.[g.date], mean = q && q.sp > 0 ? q.fp : base;
+    const q = proj[id]?.[g.date], mean = E.expect(q && q.sp > 0 ? q.fp : 0, base);
     const sit = E.sitChance(p.inj, fm?.missed || 0, ahead++, team.some(x => x.date === shift(g.date, -1)), fm?.sat ? .3 : 0);
     return { ...E.makeGame(mean, sh, sit, g), id };
   });
@@ -457,7 +515,7 @@ const nameOf = rid => { const r = S.rosters.find(x => x.roster_id === rid), u = 
 const markKey = (w, rid = cfg.roster) => `marks:${cfg.league}:${rid}:${w}`;
 
 async function buildWeek(w) {
-  const [ms, stats, proj] = await Promise.all([matchups(w), weekRows(w, 'stats'), w >= S.now ? weekRows(w, 'projections') : {}]);
+  const [ms, stats, proj] = await Promise.all([matchups(w), weekRows(w, 'stats'), w >= S.now ? weekRows(w, 'projections') : {}, w >= S.now ? tips(w) : null]);
   const me = ms.find(m => m.roster_id === cfg.roster), opp = me?.matchup_id != null ? ms.find(m => m.matchup_id === me.matchup_id && m.roster_id !== cfg.roster) : null;
   const names = S.lg.roster_positions.filter(p => !/^(BN|IR|TAXI)$/.test(p)), forms = {};
   const need = [...new Set([...(me?.players || []), ...(opp?.players || [])])].filter(id => id !== '0');
@@ -472,7 +530,7 @@ async function buildWeek(w) {
       return { slot, id, ...s, open: s.state !== 'locked', all, games: all.filter(g => g.st === 'pre'), form: forms[id] };
     });
     for (const s of slots) if (s.state === 'live') { const g = s.all.find(x => x.st === 'live'), m2 = Math.max(S.avg[s.id] || 0, s.score); s.games.unshift({ ...E.makeGame(m2, E.shape(forms[s.id]?.all || []), 0, g), id: s.id }); s.games[0].x = s.games[0].x.map(x => Math.max(x, s.score)); }
-    const bench = (m.players || []).filter(id => !st.includes(id) && !off.has(id)).map(id => ({ id, pos: who(id).pos, games: weekGames(id, w, stats, proj, forms[id]).filter(g => g.st === 'pre'), form: forms[id] }));
+    const bench = (m.players || []).filter(id => !st.includes(id) && !off.has(id)).map(id => ({ id, pos: who(id).pos, games: isOut(id) ? [] : weekGames(id, w, stats, proj, forms[id]).filter(g => g.st === 'pre'), form: forms[id] }));
     E.assignBench(slots, bench); return { slots, bench };
   };
   const A = side(me), B = side(opp), res = E.decide(A.slots, B.slots, goal);
@@ -514,7 +572,7 @@ async function rate() {
     if (!who(id).team || !(S.avg[id] > 0 || P[id] > 0)) continue;
     const fps = played[id] || [], due = (S.byTeam[who(id).team] || []).filter(g => g.st === 'done' && wks.includes(g.week)).length;
     const season = S.gp[id] >= 3 ? S.avg[id] : null, recent = fps.length >= 3 ? E.avg(fps) : null, lvl = E.trueLevel(season, recent, P[id]);
-    R[id] = { lvl, season, recent, v: E.weekValue(lvl, fps, due ? Math.max(0, due - fps.length) * 15 / due : 0) };
+    const miss = due ? Math.max(0, due - fps.length) * 15 / due : 0; R[id] = { lvl, season, recent, fps, miss, v: E.weekValue(lvl, fps, miss) };
   }
   const n = S.rosters.length || 10, { rate, spare } = E.rater(Object.values(R).map(x => x.v), n * slotsOf().length, n * S.lg.roster_positions.filter(p => p !== 'IR').length);
   for (const id in R) R[id].r = rate(R[id].v);
@@ -530,10 +588,26 @@ async function outlook() {
   for (const t in S.byTeam) done[t] = S.byTeam[t].filter(g => g.st === 'done' && g.date > from).map(g => g.date);
   const played = {}; for (const m of rows) for (const id in m) for (const d in m[id]) { const g = m[id][d]; if (g.sp > 0 && d > from && S.games[g.id] === 'done') (played[id] ||= []).push({ d, t: g.team, m: g.sp / 60, fp: g.fp }); }
   const L = Object.keys(S.avg).filter(id => who(id).team && S.gp[id]).map(id => ({ id, team: who(id).team, pos: who(id).pos, exp: who(id).exp, avg: S.avg[id], mpg: S.mpg[id], gp: S.gp[id], prev: last[id] ?? null, listed: isOut(id), games: (played[id] || []).sort((a, b) => a.d < b.d ? -1 : 1) }));
+  const near = []; for (const m of rows) for (const id in m) for (const d in m[id]) { const g = m[id][d]; if (g.sp > 0 && d > from && S.games[g.id] === 'done') near.push({ opp: g.opp, date: d, fp: g.fp }); } S.soft = E.softness(near);
   const big = Object.keys(S.std).filter(id => S.gp[id] >= 3).sort((a, b) => S.std[b] - S.std[a]).slice(0, 150), k = E.avg(big.map(id => S.avg[id])) / E.avg(big.map(id => S.std[id])) || 1, O = E.outlook(L, done, k);
   const now = L.filter(p => p.games.length >= 3).map(p => .75 * p.avg + .25 * E.avg(p.games.map(g => g.fp))).sort((a, b) => b - a), bar = now[Math.min(now.length, (S.rosters.length || 10) * slotsOf().length) - 1] || 0;
   for (const id in O) O[id].chance = E.reach(O[id].pred, bar, k);
   return S.look = O;
+}
+/* Weeks ahead: how many games, against whom, and what that is worth in a Lock-In slot. */
+const gamesIn = (id, w) => (S.byTeam[who(id).team] || []).filter(g => g.week === w && g.st === 'pre');
+const worthIn = (id, w, flat) => { const q = S.R[id], m = S.look?.[id]?.pred && w <= S.now + 4 ? S.look[id].pred : q?.lvl; return q && m ? E.weekValue(m, q.fps, q.miss, flat ? [1, 1, 1] : gamesIn(id, w).map(g => S.soft?.[g.opp] || 1)) : 0; };
+function finals() { // the league's playoff weeks
+  const t = S.lg.settings || {}, a = t.playoff_week_start; if (!a || cfg.sample) return [];
+  const n = Math.ceil(Math.log2(t.playoff_teams || 4)), k = t.playoff_round_type === 2 ? n * 2 : t.playoff_round_type === 1 ? n + 1 : n;
+  return Array.from({ length: k }, (_, i) => a + i).filter(w => w <= S.last && w >= S.now);
+}
+const nextWeeks = () => [1, 2, 3, 4].map(k => S.now + k).filter(w => w <= S.last);
+const active = () => { const r = S.rosters.find(r => r.roster_id === cfg.roster), off = new Set([...(r?.reserve || []), ...(r?.taxi || [])]); return { r, ids: (r?.players || []).filter(id => !off.has(id)) }; };
+const taken = () => new Set(S.rosters.flatMap(r => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])]));
+function irMoves() { // injured players who could free a roster spot
+  const { r, ids } = active(), t = S.lg.settings || {}, room = (t.reserve_slots || 0) - (r?.reserve || []).length; if (room <= 0) return [];
+  const on = new Set(r.starters || []); return ids.filter(id => { if (on.has(id)) return false; const x = (who(id).inj || '').toLowerCase(); return x === 'ir' || (x === 'out' && t.reserve_allow_out) || (/^sus/.test(x) && t.reserve_allow_sus); }).sort((a, b) => val(b) - val(a)).slice(0, room);
 }
 const nth = n => ['Rookie', 'Second', 'Third', 'Fourth'][n];
 function why(id) {
@@ -550,6 +624,8 @@ function why(id) {
   return [...R.sort((p, q) => q[0] - p[0]).slice(0, 3).map(z => [z[1]]), ...C.slice(0, 1).map(z => [z, 1])];
 }
 const whyList = id => { const w = why(id); return w.length ? `<ul class="why">${w.map(([t, bad]) => `<li${bad ? ' class="bad"' : ''}>${bad ? '<b>Watch out:</b> ' : ''}${t}</li>`).join('')}</ul>` : ''; };
+const more = (t, html) => `<details class="more"><summary>${t}</summary>${html}</details>`;
+const seg = (k, list) => { const on = list.some(x => x[0] === sub[k]) ? sub[k] : list[0][0]; sub[k] = on; return `<div class="sub" role="group" aria-label="Show">${list.map(([v, t]) => `<button data-sub="${k}:${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`; };
 const riser = id => { const o = S.look[id]; return `<article class="card">${pl(id)}${duel([['Next 4 weeks', o.pred], ['Season', S.avg[id]]], 0).replace('class="w"', 'class="g"')}${whyList(id)}<div class="foot"><small><b>${pct(o.chance)}</b> chance to average like a starter in your league</small></div></article>`; };
 
 const rt = id => S.R?.[id]?.r ?? null, val = id => S.R?.[id]?.v ?? 0;
@@ -559,7 +635,7 @@ const key = () => `<div class="key">${TIER.map(([n, c, t], i) => `<span><i class
 const pl = (id, sub, cls = '') => `<div class="pl">${cls === null ? '' : tile(id, cls)}<div><button class="link" data-p="${id}">${esc(who(id).name)}</button><small>${sub ?? `${esc(who(id).pos.join('/'))}, ${esc(who(id).team || 'no team')}`}${who(id).inj ? ` <span class="tag">${esc(who(id).inj)}</span>` : ''}</small></div></div>`;
 
 /* ---------- drawing ---------- */
-const busy = t => `<p class="busy">${t}</p>`;
+const busy = t => `<div class="busy" role="status"><p>${t}</p><i></i><i></i><i></i></div>`;
 const dayList = gs => `<div class="days">${gs.map(g => `<span class="${g.st === 'pre' ? '' : 'd'}">${dow(g.date)} <b>${g.st === 'pre' ? (g.p >= .6 ? 'likely out' : '~' + Math.round(g.mean)) : g.st === 'live' ? f1(g.fp) + ' live' : g.played ? f1(g.fp) : 'sat'}</b></span>`).join('') || '<span>No games</span>'}</div>`;
 const duel = (rows, hot) => { const top = Math.max(1, ...rows.map(r => r[1])); return `<div class="duel">${rows.map(([t, v], i) => `<span>${t}</span><i class="${i === hot ? (t === 'Waiting' ? 'g' : 'w') : ''}" style="width:${Math.max(1, v / top * 100)}%"></i><b>${f1(v)}</b>`).join('')}</div>`; };
 function card(s, past) {
@@ -575,55 +651,104 @@ function card(s, past) {
   else if (s.call === 'final') { mid = duel([['Final', s.score]], -1); note = 'No games left'; }
   else if (s.plan?.games.length) { mid = duel([['Worth', s.plan.value]], -1); note = s.plan.games.length > 1 && isFinite(s.plan.cut[0]) ? `Lock the next game at ${f1(s.plan.cut[0])} or more` : 'One game left, so it counts whatever happens'; if (s.uncounted) note += '<br>An earlier game did not count for this slot'; }
   else note = 'No games left this week';
-  if (!past && next && s.call === 'lock') note = `Lock before ${dow(next.date)}'s tip-off<br>` + note;
+  if (!past && next && s.call === 'lock') note = `Lock before ${when(next)}<br>` + note;
   if (!past && subs && s.state !== 'locked' && s.call !== 'lock') note += `<br>Also use your bench: ${subs}`;
-  return `<div class="card">${pl(s.id, `${esc(s.slot)}, ${esc(who(s.id).team || 'no team')}`)}${mid}${dayList(s.all)}${note || btn ? `<div class="foot"><small>${note}</small>${btn}</div>` : ''}</div>`;
+  const foot = note || btn ? `<div class="foot"><small>${note}</small>${btn}</div>` : '';
+  if (!past) { const live = s.state === 'live', has = s.score != null && (live || s.call), n = has ? f1(s.score) : s.plan?.games.length ? '~' + Math.round(s.plan.value) : '–';
+    return `<details class="row"><summary>${tile(s.id)}<span class="who"><b>${esc(who(s.id).name)}</b><small>${esc(s.slot)}, ${s.games.filter(g => g.st === 'pre').length ? 'plays ' + s.games.filter(g => g.st === 'pre').map(g => isToday(g) ? 'today' : dow(g.date)).join(', ') : 'no games left'}${who(s.id).inj ? ` <span class="tag">${esc(who(s.id).inj)}</span>` : ''}</small></span><span class="num"><b>${n}</b><small>${live ? 'playing now' : has ? 'in hand' : 'expected'}</small></span></summary><div class="in2">${mid}${dayList(s.all)}${foot}<button class="link" data-p="${s.id}">See every game</button></div></details>`; }
+  return `<div class="card">${pl(s.id, `${esc(s.slot)}, ${esc(who(s.id).team || 'no team')}`)}${mid}${dayList(s.all)}${foot}</div>`;
 }
 const B = () => S.wk?.opp;
-const theirLock = (s, past) => `<b>${f1(s.score)}</b>${past ? '' : s.state === 'locked' ? `<small>${s.how === 'you' ? 'locked' : 'locked on Sleeper'}</small>${s.how === 'you' ? `<button class="mini" data-opp data-unmark="${s.id}" aria-label="Undo lock for ${esc(who(s.id).name)}">Undo</button>` : ''}` : s.state === 'decide' ? `<button class="mini" data-opp data-mark="${s.id}" aria-label="They locked ${esc(who(s.id).name)}">They locked</button>` : s.state === 'live' ? '<small>playing now</small>' : s.call === 'final' ? '<small>final</small>' : ''}`;
+const theirBtn = s => s.state === 'locked' && s.how === 'you' ? `<button class="mini" data-opp data-unmark="${s.id}" aria-label="Undo lock for ${esc(who(s.id).name)}">Undo</button>` : s.state === 'decide' ? `<button class="mini" data-opp data-mark="${s.id}" aria-label="They locked ${esc(who(s.id).name)}">They locked</button>` : '';
+const list = rows => `<ul class="hits">${rows.map(([left, n, label, btn]) => `<li>${left}<span><b>${n}</b>${label ? `<small>${label}</small>` : ''}${btn || ''}</span></li>`).join('')}</ul>`;
+/* What needs doing, soonest first. */
+function todo(k) {
+  const T = [], name = id => esc(who(id).name), at = g => tipOf(g) || new Date(g.date + 'T23:59:00Z'), days = gs => [...new Set(gs.map(g => isToday(g) ? 'today' : dow(g.date)))].join(' and ');
+  for (const s of k.A.slots) {
+    const g = s.games[0];
+    if (s.call === 'lock' && g) T.push({ id: s.id, at: at(g), now: isToday(g), t: `Lock ${name(s.id)} at ${f1(s.score)}`, d: `By tip-off ${when(g)}. Waiting is worth about ${f1(s.wait)}.`, b: `<button class="go" data-mark="${s.id}">I locked this</button>` });
+    if (s.open && s.call !== 'lock') for (const b of s.help || []) { const use = s.plan.games.filter(x => x.id === b.id); if (!use.length) continue; T.push({ id: b.id, at: at(use[0]), now: isToday(use[0]), t: `Start ${name(b.id)} at ${esc(s.slot)} ${/today/.test(days(use)) ? '' : 'on '}${days(use)}`, d: s.id ? (s.state === 'live' ? `${name(s.id)} is playing now. Swap before ${when(use[0])}, but only if that score is not worth locking.` : g && g.id === s.id && g.date < use[0].date ? `${name(s.id)} plays first, ${isToday(g) ? 'today' : 'on ' + dow(g.date)}. Swap before ${when(use[0])}, but only if that score is not worth locking.` : `${name(s.id)} ${g ? `next plays ${isToday(g) ? 'today' : dow(g.date)}` : 'has no games left'}. Swap before ${when(use[0])}.`) : `That slot is empty. Set it before ${when(use[0])}.` }); }
+    if (s.id && isOut(s.id) && s.state === 'waiting' && g && !(s.help || []).length) T.push({ id: s.id, at: at(g), now: false, t: `Replace ${name(s.id)} at ${esc(s.slot)}`, d: 'Listed as out, and nobody on your bench helps there.', b: '<button data-tab="free" data-open="moves">Find a pickup</button>' });
+  }
+  T.sort((a, b) => a.at - b.at);
+  for (const id of cfg.sample ? [] : irMoves()) T.push({ id, t: `Move ${name(id)} to your injured spot`, d: 'That opens a roster spot for a pickup.', b: '<button data-tab="free" data-open="moves">Find a pickup</button>' });
+  return T;
+}
+function drawTodo(k) {
+  const T = todo(k), today = T.filter(x => x.now).length, wait = k.A.slots.filter(s => s.call === 'pass'), live = k.A.slots.filter(s => s.state === 'live').length, next = k.A.slots.filter(s => s.open).flatMap(s => s.games.filter(g => g.st === 'pre')).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+  const title = today ? `${today} ${today === 1 ? 'thing' : 'things'} to do today` : T.length ? 'Nothing urgent today' : 'You are all set';
+  return `<section class="todo" aria-label="To do"><h2>${title}</h2>${T.length ? `<ul>${T.map(x => `<li class="${x.now ? 'now' : ''}">${tile(x.id, 's')}<div><b>${x.t}</b><small>${x.d}</small></div>${x.b || ''}</li>`).join('')}</ul>` : ''}
+  <p class="mute">${live ? `${live} of your starters ${live === 1 ? 'is' : 'are'} playing now. ` : ''}${wait.length ? `Keep waiting on ${wait.map(s => esc(who(s.id).name)).join(', ')}.` : T.length ? '' : next ? `Your next game is ${when(next)}.` : 'No games left this week.'}</p>
+  ${reminders(k).length ? '<button id="remind">Add lock reminders to my calendar</button>' : ''}</section>`;
+}
+/* One reminder per tip-off that ends a chance to lock. */
+function reminders(k) {
+  const by = {}, now = Date.now();
+  for (const s of k.A.slots) { if (!s.id || s.state === 'locked') continue; const all = s.all.filter(g => g.st !== 'done' || g.played); all.forEach((g, i) => { const t = tipOf(g); if (i > 0 && g.st === 'pre' && t && t - now > 36e5) (by[+t] ||= []).push(s.id); }); }
+  return Object.entries(by).sort((a, b) => a[0] - b[0]).map(([t, ids]) => ({ at: new Date(+t), title: `Lock check: ${ids.map(id => who(id).name).join(', ')}`, text: `Last chance to lock the previous score on Sleeper before this game starts. Check the app for advice.${/^https/.test(location.href) ? '\n' + location.origin : ''}` }));
+}
+function saveReminders() {
+  const u = URL.createObjectURL(new Blob([E.calendar(reminders(S.wk))], { type: 'text/calendar;charset=utf-8' })), a = document.createElement('a'); a.href = u; a.download = `lock-reminders-week-${S.wk.w}.ics`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4);
+  const b = $('remind'); if (b) b.insertAdjacentHTML('afterend', '<p class="mute" role="status"><small>Open the downloaded file to add the reminders. Each alert comes 45 minutes before tip-off. If you swap players, add them again.</small></p>'), b.remove();
+}
+function ahead() {
+  const P = finals(), W = [...new Set([...nextWeeks(), ...P])], { ids } = active(), slots = slotsOf(); if (!W.length) return '<p class="note">The season has no more weeks after this one.</p>';
+  const mine = ids.filter(id => S.R[id]).sort((a, b) => val(b) - val(a)), fit = mine.filter(id => !isOut(id)), tot = w => E.teamValue(fit.map(id => ({ id, pos: who(id).pos, v: worthIn(id, w) })), slots, 0), T = W.map(tot), mid = E.avg(T), hi = W[T.indexOf(Math.max(...T))], lo = W[T.indexOf(Math.min(...T))];
+  const cls = (v, base) => !base ? '' : v / base >= 1.05 ? 'up' : v / base <= .93 ? 'dn' : '', head = W.map(w => `<th class="${P.includes(w) ? 'po' : ''}"><span class="sr">Week </span>${w}</th>`).join('');
+  const own = taken(), best = P.length ? Object.keys(S.R).filter(id => !own.has(id) && !isOut(id)).sort((a, b) => val(b) - val(a)).slice(0, 60).map(id => ({ id, v: E.avg(P.map(w => worthIn(id, w))), n: P.map(w => gamesIn(id, w).length) })).sort((a, b) => b.v - a.v).slice(0, 5) : [];
+  return `<h2>Look ahead</h2><p class="mute">Games each player has in the coming weeks${P.length ? `, including your playoffs (weeks ${P[0]} to ${P[P.length - 1]})` : ''}. More games means more chances at a big score.</p>
+  <div class="facts"><div><b>Week ${hi}</b><span>your strongest, about ${Math.round(Math.max(...T))}</span></div><div><b>Week ${lo}</b><span>your thinnest, about ${Math.round(Math.min(...T))}</span></div></div>
+  <div class="scroll"><table class="grid"><tr><th>Week</th>${head}</tr><tr class="me"><td>Your lineup</td>${T.map(t => `<td class="${cls(t, mid)}">${Math.round(t)}</td>`).join('')}</tr>${mine.map(id => `<tr><td><button class="link" data-p="${id}">${esc(who(id).name)}</button>${isOut(id) ? ' <span class="tag">Out</span>' : ''}</td>${W.map(w => `<td class="${cls(worthIn(id, w), worthIn(id, w, true))}">${gamesIn(id, w).length}</td>`).join('')}</tr>`).join('')}</table></div>
+  <div class="key" style="margin-top:12px"><span><i class="up"></i>Good week</span><span><i class="dn"></i>Thin week</span>${P.length ? '<span><i class="po"></i>Playoffs</span>' : ''}</div>
+  ${best.length ? `<section><h3>Free agents with good playoff weeks</h3>${list(best.map(x => [pl(x.id), f1(x.v), `a week, ${x.n.join(', ')} games`]))}</section>` : ''}
+  ${more('How this is worked out', '<p class="mute">Each week uses the number of games and how many fantasy points those opponents have allowed over the last four weeks. Players who are out are left out of your lineup total, and schedules can still change. In three past seasons, adding the opponents made later weeks slightly easier to predict.</p>')}`;
+}
 function drawScore() {
-  const box = $('score'), k = S.wk; box.hidden = tab !== 'week'; if (box.hidden) return;
+  const box = $('score'), k = S.wk; box.hidden = tab !== 'week' || sub.week === 'ahead'; if (box.hidden) return;
   if (!k?.me) { box.innerHTML = '<div class="wrap solo">No matchup for this week yet.</div>'; return; }
   const n = L => L.filter(s => s.state === 'locked' || s.call === 'final').length, tot = k.A.slots.length;
   const final = id => { const x = S.off?.score(id, k.w); return x != null ? f1(x) : { W: 'Won', L: 'Lost', T: 'Tied' }[S.off?.result(id, k.w)] || '–'; };
-  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${k.past ? final(m.roster_id) : f1(v)}</b><small>${k.past ? (S.off?.score(m.roster_id, k.w) != null ? 'final score' : S.off?.result(m.roster_id, k.w) ? 'official result' : 'no official result yet') : `expected<br>${f1(m.points || 0)} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = k.res.win;
-  box.innerHTML = `<div class="wrap"><div class="vs">${team(k.me, k.A, k.res.me)}${k.opp ? team(k.opp, k.B, k.res.opp) : '<div><span>No opponent</span></div>'}</div>${k.opp && !k.past ? `<div class="tug" role="img" aria-label="You have a ${pct(w)} chance to win"><i style="width:${Math.max(30, Math.min(80, w * 100))}%">${pct(w)} to win</i><i>${pct(1 - w)}</i></div>` : ''}</div>`;
+  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${k.past ? final(m.roster_id) : f1(v)}</b><small>${k.past ? (S.off?.score(m.roster_id, k.w) != null ? 'final score' : S.off?.result(m.roster_id, k.w) ? 'official result' : 'no official result yet') : `expected<br>${f1(m.points || 0)} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = Math.max(.01, Math.min(.99, k.res.win ?? .5));
+  box.innerHTML = `<div class="wrap"><div class="vs">${team(k.me, k.A, k.res.me)}${k.opp ? team(k.opp, k.B, k.res.opp) : '<div><span>No opponent</span></div>'}</div>${k.opp && !k.past ? `<div class="tug" role="img" aria-label="You have a ${pct(w)} chance to win"><i style="width:${Math.max(30, Math.min(80, w * 100))}%">${pct(w)} to win</i><i>${100 - Math.round(w * 100)}%</i></div>` : ''}</div>`;
 }
 const views = {
   async week() {
     const [k] = await Promise.all([buildWeek(S.week), rate(), official()]); S.wk = k;
-    const G = k.past ? [['Your starters', S.off.trust ? '' : 'Sleeper does not reliably report which game you locked in a finished week, so this shows every game.', k.A.slots]] : [
-      ['Lock now', 'These beat what waiting is worth.', k.A.slots.filter(s => s.call === 'lock')],
-      ['Keep waiting', 'A better score is likely still to come.', k.A.slots.filter(s => s.call === 'pass')],
-      ['Playing now', '', k.A.slots.filter(s => s.state === 'live')],
-      ['Still to play', '', k.A.slots.filter(s => s.state === 'waiting' || s.state === 'empty')],
-      ['Settled', '', k.A.slots.filter(s => s.state === 'locked' || s.call === 'final')]].filter(g => g[2].length);
-    const bench = k.past ? [] : k.A.bench.map(b => ({ ...b, v: E.plan(b.games).value })).sort((a, b) => (b.v || 0) - (a.v || 0));
-    return `${S.lg.settings?.game_mode !== 1 ? '<p class="note">This league is not set to Lock-In mode, so lock advice does not apply. Ratings, trades and pickups still work.</p>' : ''}
-    ${k.past ? '' : `<div class="head"><div><p><b>Aim for</b></p></div><div class="seg" role="group" aria-label="Advice aims for"><button data-goal="points" aria-pressed="${goal === 'points'}">Most points</button><button data-goal="win" aria-pressed="${goal === 'win'}">Best chance to win</button></div></div>`}
-    ${G.map(([t, d, L]) => `<div class="sech"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div><div class="cards">${L.map(s => card(s, k.past)).join('')}</div>`).join('')}
-    ${k.past || cfg.sample ? '' : '<p class="note">Sleeper does not share which scores are locked. After you lock one there, tap “I locked this” to keep your totals right.</p>'}
-    ${bench.length ? `<section><h2>Bench</h2><div class="scroll"><table><tr><th>Player</th><th>Games left</th><th>Worth this week</th></tr>${bench.map(b => `<tr><td>${pl(b.id, null, 's')}</td><td>${b.games.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${f1(b.v)}</td></tr>`).join('')}</table></div></section>` : ''}
-    ${k.opp ? `<section><h2>${esc(nameOf(k.opp.roster_id))}</h2>${k.past || !k.B.slots.some(s => s.state === 'decide') ? '' : '<p class="mute" style="margin-bottom:10px">See a score they locked on Sleeper? Tap “They locked” and your win chance updates.</p>'}<div class="scroll"><table><tr><th>Player</th>${k.past && !S.off.trust ? '<th>Best game</th>' : '<th>Has</th><th>Games left</th><th>Likely ends near</th>'}</tr>${k.B.slots.filter(s => s.id).map(s => `<tr><td>${pl(s.id, esc(s.slot), 's')}</td>${k.past && !S.off.trust ? `<td>${f1(Math.max(0, ...s.all.map(g => g.fp || 0)))}</td></tr>` : `<td>${theirLock(s, k.past)}</td><td>${s.state === 'locked' ? 'done' : s.games.length || 'none'}</td><td>${f1(k.past || s.state === 'locked' || s.call === 'lock' || s.call === 'final' ? s.score : s.plan?.value)}</td></tr>`}`).join('')}</table></div></section>` : ''}`;
+    const head = seg('week', [['now', k.past ? 'My team' : 'My week'], ['opp', 'Opponent'], ['ahead', 'Look ahead']]);
+    if (sub.week === 'ahead') { await outlook(); return head + ahead(); }
+    if (sub.week === 'opp') {
+      if (!k.opp) return head + '<p class="note">No opponent this week.</p>'; const old = k.past && !S.off.trust;
+      return `${head}<h2>${esc(nameOf(k.opp.roster_id))}</h2><p class="mute" style="margin-bottom:12px">${old ? 'Their starters and best game of the week.' : k.B.slots.some(s => s.state === 'decide') ? 'See a score they locked on Sleeper? Tap “They locked” and your win chance updates.' : 'What each starter has so far.'}</p>${list(k.B.slots.filter(s => s.id).map(s => old ? [pl(s.id, esc(s.slot)), f1(Math.max(0, ...s.all.map(g => g.fp || 0))), 'best game'] : [pl(s.id, `${esc(s.slot)}. ${s.state === 'locked' || k.past ? 'Done' : s.games.length ? `${s.games.length} ${s.games.length === 1 ? 'game' : 'games'} left, likely ends near ${f1(s.call === 'lock' ? s.score : s.plan?.value)}` : 'No games left'}`), s.score == null ? '–' : f1(s.score), s.state === 'locked' ? (s.how === 'you' ? 'locked' : 'locked on Sleeper') : s.state === 'live' ? 'playing now' : s.call === 'final' || k.past ? 'final' : s.score == null ? 'yet to play' : 'so far', k.past ? '' : theirBtn(s)]))}`;
+    }
+    if (k.past) return `${head}<div class="sech"><h2>Your starters</h2>${S.off.trust ? '' : '<p>Sleeper does not reliably report which game you locked in a finished week, so this shows every game.</p>'}</div><div class="cards">${k.A.slots.map(s => card(s, true)).join('')}</div>`;
+    const G = [['Lock now', 'These beat what waiting is worth.', k.A.slots.filter(s => s.call === 'lock')], ['Keep waiting', 'A better score is likely still to come.', k.A.slots.filter(s => s.call === 'pass')], ['Playing now', '', k.A.slots.filter(s => s.state === 'live')], ['Still to play', '', k.A.slots.filter(s => s.state === 'waiting' || s.state === 'empty')]].filter(g => g[2].length);
+    const set = k.A.slots.filter(s => s.state === 'locked' || s.call === 'final'), bench = k.A.bench.map(b => ({ ...b, v: E.plan(b.games).value })).sort((a, b) => (b.v || 0) - (a.v || 0));
+    return `${head}${S.lg.settings?.game_mode !== 1 ? '<p class="note">This league is not set to Lock-In mode, so lock advice does not apply. Ratings, trades and pickups still work.</p>' : ''}${drawTodo(k)}
+    <div class="aim"><b>Aim for</b><div class="seg" role="group" aria-label="Advice aims for"><button data-goal="points" aria-pressed="${goal === 'points'}">Most points</button><button data-goal="win" aria-pressed="${goal === 'win'}">Best chance to win</button></div></div>
+    ${G.map(([t, d, L]) => `<div class="sech"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div><div class="rows">${L.map(s => card(s)).join('')}</div>`).join('')}
+    ${set.length ? `<section><h2>Settled</h2>${list(set.map(s => [pl(s.id, esc(s.slot)), f1(s.score), s.state === 'locked' ? (s.how === 'you' ? 'locked' : 'locked on Sleeper') : 'no games left', s.how === 'you' ? `<button class="mini" data-unmark="${s.id}">Undo</button>` : '']))}</section>` : ''}
+    ${bench.length ? `<section><h2>Bench</h2>${list(bench.map(b => [pl(b.id), b.games.length ? f1(b.v) : '–', b.games.length ? b.games.map(g => dow(g.date)).join(', ') : isOut(b.id) ? 'out' : 'no games left']))}</section>` : ''}
+    ${cfg.sample ? '' : '<p class="mute" style="margin-top:14px"><small>Sleeper does not share which scores are locked. After you lock one there, tap “I locked this” to keep your totals right.</small></p>'}`;
   },
   async players() {
     await rate(); const mine = S.rosters.find(r => r.roster_id === cfg.roster)?.players || [], rows = [];
     await pool(mine, async id => { const f = await form(id), l10 = f.now.slice(-10); rows.push({ id, name: who(id).name, r: rt(id) ?? 0, avg: E.avg(f.now), l10: E.avg(l10), lo: E.quantile(f.now, .2), hi: E.quantile(f.now, .8), miss: f.missed, gp: f.now.length }); });
     const opts = Object.values(S.info).filter(p => p.team || S.gp[p.id]).sort((a, b) => val(b.id) - val(a.id)); S.byName = Object.fromEntries(opts.map(p => [`${p.name} (${p.team || 'FA'})`, p.id]));
-    S.after = hits;
-    return `<h2>Find a player</h2><p class="mute">Search by name, team or position. Tap a name for every game and the four-week outlook.</p>
+    if ((sub.players || 'find') === 'find') S.after = hits;
+    const head = seg('players', [['find', 'Search'], ['mine', 'My roster'], ['two', 'Compare']]);
+    if (sub.players === 'mine') return `${head}<h2>Your roster</h2><p class="mute" style="margin-bottom:12px">Tap a name for every game.</p><div class="scroll">${table('roster', [['name', 'Player'], ['r', 'Rating'], ['avg', 'Average'], ['l10', 'Last 10'], ['lo', 'Bad night'], ['hi', 'Good night'], ['gp', 'Played'], ['miss', 'Missed, last 15']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.avg)}</td><td>${f1(r.l10)}</td><td>${f1(r.lo)}</td><td>${f1(r.hi)}</td><td>${r.gp}</td><td>${r.miss}</td></tr>`)}</div>${about()}`;
+    if (sub.players === 'two') return `${head}<h2>Compare two players</h2><datalist id="all">${opts.map(p => `<option value="${esc(p.name)} (${esc(p.team || 'FA')})">`).join('')}</datalist>
+    <div class="cols"><label>First player<input id="find" list="all" placeholder="Start typing a name" autocomplete="off"></label><label>Second player<input id="find2" list="all" placeholder="Start typing a name" autocomplete="off"></label></div><p style="margin-top:12px"><button id="lookup">Compare</button></p><div id="cmp"></div>`;
+    return `${head}<h2>Find a player</h2><p class="mute">Search by name, team or position. Tap a name for every game and the four-week outlook.</p>
     <div class="find"><label class="grow">Search<input id="search" type="search" value="${esc(S.q || '')}" placeholder="Try “Lakers guard” or “SGA”" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></label><label>Show<select id="whose">${[['', 'Everyone'], ['free', 'Free agents'], ['mine', 'My team'], ['taken', 'Other teams']].map(([v, t]) => `<option value="${v}" ${v === (S.whose || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    <div id="hits" aria-live="polite"></div>
-    <section><h3>Compare two players</h3><datalist id="all">${opts.map(p => `<option value="${esc(p.name)} (${esc(p.team || 'FA')})">`).join('')}</datalist>
-    <div class="cols"><label>First player<input id="find" list="all" placeholder="Start typing a name" autocomplete="off"></label><label>Second player<input id="find2" list="all" placeholder="Start typing a name" autocomplete="off"></label></div><p style="margin-top:12px"><button id="lookup">Compare</button></p><div id="cmp"></div></section>
-    <section><h2>Your roster</h2>${key()}<div class="scroll">${table('roster', [['name', 'Player'], ['r', 'Rating'], ['avg', 'Average'], ['l10', 'Last 10'], ['lo', 'Bad night'], ['hi', 'Good night'], ['gp', 'Played'], ['miss', 'Missed, last 15']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.avg)}</td><td>${f1(r.l10)}</td><td>${f1(r.lo)}</td><td>${f1(r.hi)}</td><td>${r.gp}</td><td>${r.miss}</td></tr>`)}</div>${about()}</section>`;
+    <div id="hits" aria-live="polite"></div>`;
   },
   async trades() {
     await rate(); const T = S.tr ||= { give: new Set, get: new Set, opp: S.rosters.find(r => r.roster_id !== cfg.roster)?.roster_id }, slots = slotsOf(), others = S.rosters.filter(r => r.roster_id !== cfg.roster);
     const squad = rid => (S.rosters.find(r => r.roster_id === rid)?.players || []).map(id => ({ id, pos: who(id).pos, v: val(id) })), mine = squad(cfg.roster), fit = L => L.filter(p => !/^(out|ir|sus|ofs|nba)/i.test(who(p.id).inj || ''));
     const ok = t => (!T.move || t.give.some(p => p.id === T.move)) && (!T.want || t.get.some(p => E.fits(T.want, p.pos))), ideas = [];
-    for (const r of others) { for (const t of E.findTrades(fit(mine), fit(squad(r.roster_id)), slots, S.spare, 6, ok)) ideas.push({ ...t, rid: r.roster_id }); await new Promise(z => setTimeout(z)); }
-    ideas.sort((a, b) => b.rank - a.rank); const uses = {}; S.ideas = ideas.filter(t => { const k = [...t.give.filter(p => p.id !== T.move), ...t.get].map(p => p.id), team = 'team' + t.rid; if (k.some(id => uses[id] >= 2) || uses[team] >= 3) return false; for (const x of [...k, team]) uses[x] = (uses[x] || 0) + 1; return true; }).slice(0, 10); const dl = S.lg.settings?.trade_deadline, sign = x => `${x >= 0 ? '+' : '−'}${f1(Math.abs(x))}`;
+    if (sub.trades !== 'check') for (const r of others) { for (const t of E.findTrades(fit(mine), fit(squad(r.roster_id)), slots, S.spare, 6, ok)) ideas.push({ ...t, rid: r.roster_id }); await new Promise(z => setTimeout(z)); }
+    ideas.sort((a, b) => b.rank - a.rank); const uses = {}; if (sub.trades !== 'check') S.ideas = ideas.filter(t => { const k = [...t.give.filter(p => p.id !== T.move), ...t.get].map(p => p.id), team = 'team' + t.rid; if (k.some(id => uses[id] >= 2) || uses[team] >= 3) return false; for (const x of [...k, team]) uses[x] = (uses[x] || 0) + 1; return true; }).slice(0, 10); const dl = S.lg.settings?.trade_deadline, sign = x => `${x >= 0 ? '+' : '−'}${f1(Math.abs(x))}`;
     const check = () => {
       const well = L => { const ok = new Set(fit(L)); return L.filter(p => ok.has(p) || T.give.has(p.id) || T.get.has(p.id)); }, us = well(mine), theirs = well(squad(T.opp)), g = us.filter(p => T.give.has(p.id)), h = theirs.filter(p => T.get.has(p.id)); if (!g.length || !h.length) { $('verdict').innerHTML = '<p class="mute" style="margin-top:12px">Tick at least one player on each side.</p>'; return; }
       const j = E.judge(us, theirs, g, h, slots, S.spare), fair = j.in ? j.out / j.in : 9, hurt = [...g, ...h].filter(p => who(p.id).inj);
@@ -631,27 +756,40 @@ const views = {
       $('verdict').innerHTML = `<div class="verdict"><h3>${say}</h3><div class="facts"><div><b>${sign(j.me)}</b><span>points a week for you</span></div><div><b>${sign(j.them)}</b><span>points a week for them</span></div><div><b>${fair > 1.1 ? 'You' : fair < .9 ? 'They' : 'Even'}</b><span>${fair > 1.1 || fair < .9 ? 'give up more talent' : 'talent on both sides'}</span></div></div>${hurt.length ? `<p><span class="tag">Check injuries:</span> ${hurt.map(p => `${esc(who(p.id).name)} (${esc(who(p.id).inj)})`).join(', ')}. Ratings assume they play.</p>` : ''}</div>`;
     };
     const list = (L, side) => [...L].sort((a, b) => T[side].has(b.id) - T[side].has(a.id) || b.v - a.v).map(p => `<label>${tile(p.id, 's')}<span>${esc(who(p.id).name)}<br><small class="mute">${esc(p.pos.join('/'))}${who(p.id).inj ? ` <span class="tag">${esc(who(p.id).inj)}</span>` : ''}</small></span><input type="checkbox" data-side="${side}" value="${p.id}" ${T[side].has(p.id) ? 'checked' : ''}></label>`).join('');
-    S.after = () => { check(); $('view').onchange = e => { const x = e.target; if (tab !== 'trades') return; if (x.dataset.side) { x.checked ? T[x.dataset.side].add(x.value) : T[x.dataset.side].delete(x.value); check(); } else if (x.id === 'topp') { T.opp = +x.value; T.get.clear(); show(true); } else if (x.id === 'tmove') { T.move = x.value; show(true); } else if (x.id === 'twant') { T.want = x.value; show(true); } }; };
-    return `<div class="head"><div><h2>Trade finder</h2><p class="mute">Swaps that make your weekly lineup better and that the other team has a reason to accept.</p></div></div>
-    ${dl && dl < 90 && S.now > dl ? `<p class="note">Your league's trade deadline was week ${dl}, so these are for reference only.</p>` : ''}${key()}
+    S.after = () => { if (sub.trades === 'check') check(); $('view').onchange = e => { const x = e.target; if (tab !== 'trades') return; if (x.dataset.side) { x.checked ? T[x.dataset.side].add(x.value) : T[x.dataset.side].delete(x.value); check(); } else if (x.id === 'topp') { T.opp = +x.value; T.get.clear(); show(true); } else if (x.id === 'tmove') { T.move = x.value; show(true); } else if (x.id === 'twant') { T.want = x.value; show(true); } }; };
+    const head = seg('trades', [['find', 'Trade finder'], ['check', 'Trade checker']]);
+    if (sub.trades === 'check') return `${head}<h2>Trade checker</h2><p class="mute" style="margin-bottom:12px">Got an offer? Tick who moves and see who wins.</p><label style="max-width:360px;margin-bottom:12px">Trading with<select id="topp">${others.map(r => `<option value="${r.roster_id}" ${r.roster_id === T.opp ? 'selected' : ''}>${esc(nameOf(r.roster_id))}</option>`).join('')}</select></label><div id="verdict" aria-live="polite" style="margin-bottom:16px"></div>
+    <div class="cols"><div><h3 style="margin-bottom:8px">You give</h3><div class="picks">${list(mine, 'give')}</div></div><div><h3 style="margin-bottom:8px">You get</h3><div class="picks">${list(squad(T.opp), 'get')}</div></div></div>${about()}`;
+    return `${head}<div class="head"><div><h2>Trade finder</h2><p class="mute">Swaps that make your weekly lineup better and that the other team has a reason to accept.</p></div></div>
+    ${dl && dl < 90 && S.now > dl ? `<p class="note">Your league's trade deadline was week ${dl}, so these are for reference only.</p>` : ''}
     <div class="cols" style="margin-bottom:14px"><label>I want to trade away<select id="tmove"><option value="">Anyone</option>${[...mine].sort((a, b) => b.v - a.v).map(p => `<option value="${p.id}" ${T.move === p.id ? 'selected' : ''}>${esc(who(p.id).name)} (${rt(p.id) ?? '–'})</option>`).join('')}</select></label><label>I want to get<select id="twant">${POS.map(([v, t]) => `<option value="${v}" ${(T.want || '') === v ? 'selected' : ''}>${v ? t : 'Any position'}</option>`).join('')}</select></label></div>
-    ${S.ideas.length ? `<div class="cards">${S.ideas.map((t, i) => `<div class="trade"><h3>${esc(nameOf(t.rid))}</h3><div class="swap"><div><p>You give</p>${t.give.map(p => pl(p.id, null, 's')).join('')}</div><div><p>You get</p>${t.get.map(p => pl(p.id, null, 's')).join('')}</div></div><div class="foot"><small>You <b>${sign(t.me)}</b> a week, them <b>${sign(t.them)}</b></small><button data-idea="${i}">Check it</button></div></div>`).join('')}</div>` : `<p class="note">No fair trade improves your team with these choices.${T.move || T.want ? ' Try “Anyone” or “Any position”.' : ' Your lineup already uses its best players well. Try the checker below.'}</p>`}
-    <section id="checker"><h2>Trade checker</h2><p class="mute" style="margin-bottom:12px">Got an offer? Tick who moves and see who wins.</p><label style="max-width:360px;margin-bottom:12px">Trading with<select id="topp">${others.map(r => `<option value="${r.roster_id}" ${r.roster_id === T.opp ? 'selected' : ''}>${esc(nameOf(r.roster_id))}</option>`).join('')}</select></label><div id="verdict" aria-live="polite" style="margin-bottom:16px"></div>
-    <div class="cols"><div><h3 style="margin-bottom:8px">You give</h3><div class="picks">${list(mine, 'give')}</div></div><div><h3 style="margin-bottom:8px">You get</h3><div class="picks">${list(squad(T.opp), 'get')}</div></div></div>${about()}</section>`;
+    ${S.ideas.length ? `<div class="cards">${S.ideas.map((t, i) => `<div class="trade"><h3>${esc(nameOf(t.rid))}</h3><div class="swap"><div><p>You give</p>${t.give.map(p => pl(p.id, null, 's')).join('')}</div><div><p>You get</p>${t.get.map(p => pl(p.id, null, 's')).join('')}</div></div><div class="foot"><small>You <b>${sign(t.me)}</b> a week, them <b>${sign(t.them)}</b></small><button data-idea="${i}">Check it</button></div></div>`).join('')}</div>` : `<p class="note">No fair trade improves your team with these choices.${T.move || T.want ? ' Try “Anyone” or “Any position”.' : ' Your lineup already uses its best players well. Try the checker below.'}</p>`}${about()}`;
   },
   async free() {
-    const w = Math.max(S.now, S.week), [stats, proj] = await Promise.all([weekRows(w, 'stats'), weekRows(w, 'projections'), rate(), outlook()]), out = isOut, owned = new Set(S.rosters.flatMap(r => [...(r.players || []), ...(r.reserve || []), ...(r.taxi || [])])), pos = S.pos || '';
-    const base = Object.keys(S.R).filter(id => !owned.has(id) && (S.hurt || !out(id)) && (!pos || E.fits(pos, who(id).pos))), left = id => weekGames(id, w, stats, proj, null).filter(g => g.st === 'pre');
+    const head = seg('free', [['moves', 'Add and drop'], ['rise', 'On the rise'], ['all', 'All players']]); await Promise.all([rate(), outlook()]);
+    const own = taken(), pos = S.pos || '', { r, ids } = active(), base = Object.keys(S.R).filter(id => !own.has(id) && (S.hurt || !isOut(id)) && (!pos || E.fits(pos, who(id).pos)));
+    const pick = `<label>Position<select id="pos">${POS.map(([v, t]) => `<option value="${v}" ${v === pos ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
+    if (sub.free === 'moves') {
+      const W = nextWeeks(), four = id => W.length ? E.avg(W.map(w => worthIn(id, w))) : val(id), me = ids.filter(id => S.R[id] && !isOut(id)).map(id => ({ id, pos: who(id).pos, v: four(id) })), fr = Object.keys(S.R).filter(id => !own.has(id) && !isOut(id)).sort((a, b) => (S.look[b]?.pred ?? S.R[b].lvl) - (S.look[a]?.pred ?? S.R[a].lvl)).slice(0, 60).map(id => ({ id, pos: who(id).pos, v: four(id) }));
+      const size = S.lg.roster_positions.filter(p => !/^(IR|TAXI)$/.test(p)).length, room = size - ids.length, ir = cfg.sample ? [] : irMoves(), spare = Math.min([...fr].sort((a, b) => b.v - a.v)[Math.min(fr.length - 1, 9)]?.v || 0, ...me.map(p => p.v)), M = E.addDrop(me, fr, slotsOf(), spare, room > 0 || ir.length > 0), left = id => gamesIn(id, S.now).length, hurt = ids.filter(isOut);
+      const on = new Set(r?.starters || []), line = id => `${left(id)} ${left(id) === 1 ? 'game' : 'games'} left this week`, warn = d => d && on.has(d) ? `<p class="warn"><b>${esc(who(d).name)} is starting for you this week.</b> Wait until the week ends, or you may lose that score.</p>` : d && S.look[d]?.up >= 1 ? `<p class="warn"><b>Before you drop ${esc(who(d).name)}:</b> this player is trending up, ${f1(S.look[d].pred)} expected against ${f1(S.avg[d])} for the season.</p>` : '';
+      const go = ms => `<div class="cards">${ms.map(m => `<div class="trade"><div class="swap"><div><p>Add</p>${pl(m.add.id, null, 's')}<small class="mute">${line(m.add.id)}</small></div><div><p>${m.drop ? 'Drop' : 'Roster spot'}</p>${m.drop ? `${pl(m.drop.id, null, 's')}<small class="mute">${line(m.drop.id)}</small>` : room > 0 ? '<b>You have one open</b>' : `<b>Move ${esc(who(ir[0]).name)} to your injured spot</b>`}</div></div>${warn(m.drop?.id)}<div class="foot"><small><b>+${f1(m.gain)}</b> points a week over the next ${W.length || 1} ${W.length === 1 ? 'week' : 'weeks'}</small></div></div>`).join('')}</div>`;
+      return `${head}<h2>Best moves for your team</h2><p class="mute" style="margin-bottom:12px">Each one is worked out against your whole lineup and everyone's schedule for the next ${W.length || 1} weeks.</p>
+      ${M.length ? go(M) : '<p class="note">No free agent would clearly improve your lineup right now. Check “On the rise” for players worth watching.</p>'}
+      ${hurt.length ? `<p class="mute" style="margin-top:12px">Never suggested as drops because they are out: ${hurt.map(id => esc(who(id).name)).join(', ')}.</p>` : ''}
+      ${more('How this is worked out', '<p class="mute">Gain is how much your best lineup improves, using the four-week forecast, number of games and opponents. A bench upgrade counts for a little, a new starter for a lot. Pick one move at a time, because each changes the next. Check waivers on Sleeper first.</p>')}`;
+    }
+    if (sub.free === 'rise') {
+      const up4 = base.filter(id => S.look[id] && !isOut(id) && S.look[id].up >= .5 && S.gp[id] >= 5 && S.look[id].m5 >= 12).sort((a, b) => S.look[b].pred + .5 * S.look[b].up - S.look[a].pred - .5 * S.look[a].up).slice(0, 6);
+      return `${head}<div class="head"><div><h2>On the rise</h2><p class="mute">Free agents most likely to beat their season average over the next four weeks.</p></div>${pick}</div>
+      ${up4.length ? `<div class="cards">${up4.map(riser).join('')}</div>` : '<p class="note">Nobody available stands out right now. Check again after the next few games.</p>'}
+      ${more('How good is this?', '<p class="mute">It looks at minutes, injuries to teammates, recent form and track record. Tested on three past seasons with about 130 players already taken, 71% of picks like these beat their season average and 37% played like starters. Simply taking the hottest players gave 69% and 32%. If more players are taken in your league, the odds are lower, so go by the chance on each card.</p>')}`;
+    }
+    const w = Math.max(S.now, S.week), [stats, proj] = await Promise.all([weekRows(w, 'stats'), weekRows(w, 'projections')]), left = id => weekGames(id, w, stats, proj, null).filter(g => g.st === 'pre');
     const byWeek = base.filter(id => (S.avg[id] || 0) > 8).map(id => ({ id, v: E.plan(left(id)).value || 0 })).sort((a, b) => b.v - a.v).slice(0, 22).map(x => x.id), byRate = [...base].sort((a, b) => val(b) - val(a)).slice(0, 22), rows = [];
     await pool([...new Set([...byRate, ...byWeek])], async id => { const f = await form(id), g = weekGames(id, w, stats, proj, f).filter(x => x.st === 'pre'); rows.push({ id, name: who(id).name, r: rt(id) ?? 0, v: E.plan(g).value || 0, g, n: g.length, fc: S.look[id]?.pred ?? 0, avg: E.avg(f.now), l5: E.avg(f.now.slice(-5)), hi: E.quantile(f.now, .8) }); });
-    const up4 = base.filter(id => S.look[id] && !out(id) && S.look[id].up >= .5 && S.gp[id] >= 5 && S.look[id].m5 >= 12).sort((a, b) => S.look[b].pred + .5 * S.look[b].up - S.look[a].pred - .5 * S.look[a].up).slice(0, 6);
-    const me = S.rosters.find(r => r.roster_id === cfg.roster), low = (me?.players || []).filter(id => !(me.reserve || []).includes(id) && !out(id) && rt(id) != null).sort((a, b) => val(a) - val(b))[0], up = low ? rows.filter(r => r.r > rt(low)).length : 0;
-    return `<div class="head"><div><h2>On the rise</h2><p class="mute">Free agents most likely to beat their season average over the next four weeks, based on minutes, injuries around them and their track record.</p></div><label>Position<select id="pos">${POS.map(([v, t]) => `<option value="${v}" ${v === pos ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>
-    ${up4.length ? `<div class="cards">${up4.map(riser).join('')}</div>` : '<p class="note">Nobody available stands out right now. Check again after the next few games.</p>'}
-    <p class="mute" style="margin-top:12px"><small><b>How good is this?</b> Tested on three past seasons with about 130 players already taken, 71% of picks like these beat their season average and 37% played like starters. Simply taking the hottest players gave 69% and 32%. If more players are taken in your league, the odds are lower, so go by the chance on each card.</small></p>
-    <section><div class="head"><div><h2>Best pickups</h2><p class="mute">Rating is for the rest of the season. “Week ${w}” is what the player adds to an open slot in week ${w}. Tap a heading to sort.</p></div></div><label class="tick"><input type="checkbox" id="hurt" ${S.hurt ? 'checked' : ''}>Show players who are out injured</label>${key()}
-    ${low ? `<p class="note">Your lowest-rated healthy player is <b>${esc(who(low).name)}</b> at ${rt(low)}. ${up ? `${up} of the players below ${up === 1 ? 'is' : 'are'} rated higher.` : 'Nobody below is rated higher.'}</p>` : ''}
-    <div class="scroll">${table('free', [['name', 'Player'], ['r', 'Rating'], ['v', `Week ${w}`], ['n', 'Games left'], ['fc', 'Next 4 weeks'], ['avg', 'Average'], ['l5', 'Last 5'], ['hi', 'Good night']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.v)}</td><td>${r.g.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${r.fc ? f1(r.fc) : '–'}</td><td>${f1(r.avg)}</td><td>${f1(r.l5)}</td><td>${f1(r.hi)}</td></tr>`)}</div>${about()}</section>`;
+    return `${head}<div class="head"><div><h2>All free agents</h2><p class="mute">“Week ${w}” is what the player adds to an open slot in week ${w}.</p></div>${pick}</div><label class="tick"><input type="checkbox" id="hurt" ${S.hurt ? 'checked' : ''}>Show players who are out injured</label>
+    <div class="scroll">${table('free', [['name', 'Player'], ['r', 'Rating'], ['v', `Week ${w}`], ['n', 'Games left'], ['fc', 'Next 4 weeks'], ['avg', 'Average'], ['l5', 'Last 5'], ['hi', 'Good night']], rows, 'r', r => `<tr><td>${pl(r.id, null, null)}</td><td>${tile(r.id, 's')}</td><td>${f1(r.v)}</td><td>${r.g.map(g => dow(g.date)).join(', ') || 'none'}</td><td>${r.fc ? f1(r.fc) : '–'}</td><td>${f1(r.avg)}</td><td>${f1(r.l5)}</td><td>${f1(r.hi)}</td></tr>`, 15)}</div>${about()}`;
   },
   async history() {
     await rate(); await official();
@@ -672,15 +810,16 @@ const views = {
     T.sort((a, b) => b.w - a.w || b.pf - a.pf); const n = mine.length, me = T.find(t => t.id === cfg.roster), known = mine.some(x => x.me != null), word = { W: 'Won', L: 'Lost', T: 'Tied' };
     const past = []; let pid = S.lg.previous_league_id, guard = 0; while (pid && pid !== '0' && guard++ < 8) { const [l, ro, us] = await Promise.all([get(`${V1}/league/${pid}`), get(`${V1}/league/${pid}/rosters`), get(`${V1}/league/${pid}/users`)]); if (!l) break; past.push({ l, ro: ro || [], us: us || [] }); pid = l.previous_league_id; }
     const own = S.rosters.find(r => r.roster_id === cfg.roster)?.owner_id;
-    return `<div class="head"><div><h2>${me.w}–${me.l}${me.t ? '–' + me.t : ''} this season</h2><p class="mute">${f1(me.pf / n)} points a week, ${f1(me.pa / n)} against.</p></div></div>
-    <div class="weeks">${mine.map(x => `<button class="${x.res || ''}" data-week="${x.w}"><b>${word[x.res] || '–'}</b><span>Week ${x.w}</span><span>${x.on ? esc(nameOf(x.on)) : 'no opponent'}</span>${x.me != null ? `<span>${f1(x.me)}${x.opp != null ? ` to ${f1(x.opp)}` : ''}</span>` : ''}</button>`).join('')}</div>
-    ${O.trust ? '' : `<p class="note">Wins, losses and season points are Sleeper's official numbers. ${known ? 'Weeks without a score were finished before this app started saving them.' : 'Exact scores are missing for finished weeks because Sleeper gives other apps unreliable ones for Lock-In leagues. From now on the app saves each week\'s official score on this device, as long as you open it at least once a week.'}</p>`}
-    <section><h2>Your locks so far</h2><div class="facts"><div><b>${pct(got / max)}</b><span>of the best possible score</span></div><div><b>${f1((max - got) / n)}</b><span>points missed per week</span></div><div><b>${per >= 0 ? '+' : '−'}${f1(Math.abs(per))}</b><span>per week if you had followed this app's rule</span></div></div>
-    <p class="mute"><small>Based on your season total and the lineup you ended each week with. The rule is replayed with only the games known at the time, without bench swaps or injury news. Nobody reaches 100%: the best game is only obvious afterwards.${cfg.sample ? ' Sample teams never lock, so they always take the last game.' : ''}</small></p></section>
-    <div class="cols">${miss.length ? `<section><h3>Biggest misses</h3><div class="scroll"><table><tr><th>Player</th><th>Counted</th><th>Best</th></tr>${miss.slice(0, 8).map(m => `<tr><td>${pl(m.id, `Week ${m.w}`, 's')}</td><td>${f1(m.b)}</td><td>${f1(m.top)}</td></tr>`).join('')}</table></div></section>` : ''}
-    <section><h3>Against each team</h3><div class="scroll"><table><tr><th>Opponent</th><th>Record</th></tr>${Object.entries(h2h).map(([id, h]) => `<tr><td>${esc(nameOf(+id))}</td><td>${h.W}–${h.L}${h.T ? '–' + h.T : ''}</td></tr>`).join('')}</table></div></section></div>
-    <section><h3>Standings</h3><div class="scroll"><table><tr><th>Team</th><th>Record</th><th>Points a week</th><th>Against</th></tr>${T.map(t => `<tr class="${t.id === cfg.roster ? 'me' : ''}"><td>${esc(nameOf(t.id))}</td><td>${t.w}–${t.l}${t.t ? '–' + t.t : ''}</td><td>${f1(t.pf / n)}</td><td>${f1(t.pa / n)}</td></tr>`).join('')}</table></div></section>
+    const head = seg('history', [['mine', 'My season'], ['all', 'Standings']]);
+    if (sub.history === 'all') return `${head}<h2 style="margin-bottom:12px">Standings</h2><div class="scroll"><table><tr><th>Team</th><th>Record</th><th>Points a week</th><th>Against</th></tr>${T.map(t => `<tr class="${t.id === cfg.roster ? 'me' : ''}"><td>${esc(nameOf(t.id))}</td><td>${t.w}–${t.l}${t.t ? '–' + t.t : ''}</td><td>${f1(t.pf / n)}</td><td>${f1(t.pa / n)}</td></tr>`).join('')}</table></div>
     ${past.length ? `<section><h3>Past seasons</h3><div class="scroll"><table><tr><th>Season</th><th>Your record</th><th>Your points</th><th>Best record</th></tr>${past.map(({ l, ro, us }) => { const s = r => r?.settings || {}, me = ro.find(r => r.owner_id === own), b = [...ro].sort((x, y) => (s(y).wins || 0) - (s(x).wins || 0) || (s(y).fpts || 0) - (s(x).fpts || 0))[0], u = us.find(x => x.user_id === b?.owner_id); return `<tr><td>${esc(l.season)}</td><td>${me ? `${s(me).wins ?? 0}–${s(me).losses ?? 0}` : 'not in league'}</td><td>${me ? Math.round(s(me).fpts || 0) : '–'}</td><td>${esc(u?.metadata?.team_name || u?.display_name || '–')} ${s(b).wins ?? 0}–${s(b).losses ?? 0}</td></tr>`; }).join('')}</table></div></section>` : ''}`;
+    return `${head}<div class="head"><div><h2>${me.w}–${me.l}${me.t ? '–' + me.t : ''} this season</h2><p class="mute">${f1(me.pf / n)} points a week, ${f1(me.pa / n)} against.</p></div></div>
+    <div class="weeks">${mine.map(x => `<button class="${x.res || ''}" data-week="${x.w}"><b>${word[x.res] || '–'}</b><span>Week ${x.w}</span><span>${x.on ? esc(nameOf(x.on)) : 'no opponent'}</span>${x.me != null ? `<span>${f1(x.me)}${x.opp != null ? ` to ${f1(x.opp)}` : ''}</span>` : ''}</button>`).join('')}</div>
+    ${O.trust ? '' : `<p class="mute" style="margin-top:12px"><small>Wins, losses and season points are Sleeper's official numbers. ${known ? 'Weeks without a score were finished before this app started saving them.' : 'Exact scores are missing for finished weeks because Sleeper gives other apps unreliable ones for Lock-In leagues. From now on the app saves each week\'s official score on this device, as long as you open it at least once a week.'}</small></p>`}
+    <section><h2>Your locks so far</h2><div class="facts"><div><b>${pct(got / max)}</b><span>of the best possible score</span></div><div><b>${f1((max - got) / n)}</b><span>points missed per week</span></div><div><b>${per >= 0 ? '+' : '−'}${f1(Math.abs(per))}</b><span>per week if you had followed this app's rule</span></div></div>
+    ${more('How this is worked out', `<p class="mute">Based on your season total and the lineup you ended each week with. The rule is replayed with only the games known at the time, without bench swaps or injury news. Nobody reaches 100%: the best game is only obvious afterwards.${cfg.sample ? ' Sample teams never lock, so they always take the last game.' : ''}</p>`)}</section>
+    <div class="cols">${miss.length ? `<section><h3>Biggest misses</h3><div class="scroll"><table><tr><th>Player</th><th>Counted</th><th>Best</th></tr>${miss.slice(0, 8).map(m => `<tr><td>${pl(m.id, `Week ${m.w}`, 's')}</td><td>${f1(m.b)}</td><td>${f1(m.top)}</td></tr>`).join('')}</table></div></section>` : ''}
+    <section><h3>Against each team</h3><div class="scroll"><table><tr><th>Opponent</th><th>Record</th></tr>${Object.entries(h2h).map(([id, h]) => `<tr><td>${esc(nameOf(+id))}</td><td>${h.W}–${h.L}${h.T ? '–' + h.T : ''}</td></tr>`).join('')}</table></div></section></div>`;
   },
   async scoring() {
     const keys = [...new Set([...Object.keys(E.STANDARD), ...Object.keys(S.sc).filter(k => S.sc[k])])], diff = keys.filter(k => (S.sc[k] || 0) !== (E.STANDARD[k] || 0));
@@ -690,13 +829,13 @@ const views = {
     <div class="scroll" style="margin-top:12px"><table><tr><th>Stat</th><th>Your league</th><th>Sleeper standard</th></tr>${keys.map(k => `<tr class="${diff.includes(k) ? 'me' : ''}"><td>${esc(STAT[k] || k)}</td><td>${S.sc[k] || 0}</td><td>${E.STANDARD[k] || 0}</td></tr>`).join('')}</table></div></div>
     <div><h2>Score a stat line</h2><p style="font-size:68px;font-weight:900;line-height:1.1;letter-spacing:-.04em" id="calc" aria-live="polite"></p><div class="fields">${F.map(([k, v]) => `<label>${STAT[k]}<input id="c-${k}" type="number" inputmode="numeric" min="0" value="${v}"></label>`).join('')}</div>
     <p class="mute" style="margin-top:12px"><small>Bonuses stack: a triple-double also earns the double-double points, and a 50-point game also earns the 40-point bonus.</small></p>
-    <section><h3>Lock-In rules</h3><p>Each starter counts one game a week. After a player's game you can lock that score until their next tip-off. Once the next game starts, the old score is gone. If you never lock, the team's last game of the week counts, and that is zero if the player sits. Games played on your bench do not count.</p></section></div></div><p class="mute" id="version" style="margin-top:36px"><small>${VERSION}</small></p>`;
+    <section><h3>Lock-In rules</h3><p>Each starter counts one game a week. After a player's game you can lock that score until their next tip-off. Once the next game starts, the old score is gone. If you never lock, the team's last game of the week counts, and that is zero if the player sits. Games played on your bench do not count.</p></section></div></div><section><h3>Put it on your home screen</h3><p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen”. <b>Android:</b> open it in Chrome, tap the menu, then “Add to Home screen” or “Install app”. You will connect your league once more there, and locks you marked in the browser stay in the browser.</p></section><p class="mute" id="version" style="margin-top:36px"><small>${VERSION}</small></p>`;
   }
 };
-const about = () => `<p class="mute" style="margin-top:12px"><small><b>How ratings work:</b> each player's season average, last four weeks and Sleeper projection are turned into what they are worth in a Lock-In week under your scoring. Swingy scorers get a small boost because you choose the game that counts. 60 is the last player worth starting in a league your size. Ratings do not include a current injury, so check the red tag.</small></p>`;
-function table(key, cols, rows, def, row) {
+const about = () => more('What the ratings mean', `${key()}<p class="mute">Each player's season average, last four weeks and Sleeper projection are turned into what they are worth in a Lock-In week under your scoring. Swingy scorers get a small boost because you choose the game that counts. 60 is the last player worth starting in a league your size. Ratings do not include a current injury, so check the red tag.</p>`);
+function table(key, cols, rows, def, row, n = 99) {
   const s = sort[key] ||= { k: def, d: -1 }; rows = [...rows].sort((a, b) => (typeof a[s.k] === 'string' ? a[s.k].localeCompare(b[s.k]) : a[s.k] - b[s.k]) * s.d);
-  return `<table><tr>${cols.map(([k, t]) => `<th ${s.k === k ? `aria-sort="${s.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-sort="${key}:${k}">${t}</button></th>`).join('')}</tr>${rows.map(row).join('')}</table>`;
+  return `<label class="ph sortby">Sort by<select data-sortby="${key}">${cols.map(([k, t]) => `<option value="${k}" ${s.k === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label><table class="stack"><tr>${cols.map(([k, t]) => `<th ${s.k === k ? `aria-sort="${s.d < 0 ? 'descending' : 'ascending'}"` : ''}><button data-sort="${key}:${k}">${t}</button></th>`).join('')}</tr>${(S.full === key ? rows : rows.slice(0, n)).map(x => { let i = 0; return row(x).replace(/<td>/g, () => `<td data-l="${esc(cols[i++][1])}">`); }).join('')}</table>${rows.length > n && S.full !== key ? `<p class="all"><button data-full="${key}">Show all ${rows.length}</button></p>` : ''}`;
 }
 function bars(id, read, data, line, hint) {
   const el = $(id); if (!el || !data.length) return; $(read).textContent = hint;
@@ -729,7 +868,7 @@ async function openPlayer(id, season = S.season) {
   ${G.length ? `<div class="facts">${[['Average', f1(E.avg(fp))], ['Last 10', f1(E.avg(fp.slice(-10)))], ['Bad night', f1(E.quantile(fp, .2))], ['Good night', f1(E.quantile(fp, .8))], ['Best game', f1(max)], ['Best game each week', f1(E.avg(Object.values(wk)))], ['Missed', L.length - G.length], ['Home', f1(m(g => !g.away))], ['Away', f1(m(g => g.away))], ['Back-to-backs', G.some(g => dates.has(shift(g.date, -1))) ? f1(m(g => dates.has(shift(g.date, -1)))) : '–']].map(([t, v]) => `<div><b>${v}</b><span>${t}</span></div>`).join('')}</div>
   <div class="chart" id="pChart"></div><p class="read" id="pRead"></p>
   ${nx.length && season === S.season ? `<p><b>Next:</b> ${nx.map(g => `${dow(g.date)} ${mdy(g.date)} ${g.home ? 'vs' : 'at'} ${esc(g.opp)}${opp[g.opp] ? ` (averages ${f1(E.avg(opp[g.opp]))} in this matchup)` : ''}`).join(', ')}</p>` : ''}
-  <div class="scroll" style="margin-top:12px"><table><tr><th>Game</th><th>Fantasy</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th><th>TO</th><th>3s</th></tr>${[...L].reverse().map(g => `<tr><td>${mdy(g.date)} ${g.away ? 'at' : 'vs'} ${esc(g.opp)}</td>${g.played ? `<td><b>${f1(g.fp)}</b></td><td>${Math.round(g.sp / 60)}</td>${['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm'].map(k => `<td>${g.stats[k] || 0}</td>`).join('')}` : '<td>–</td><td colspan="8">Did not play</td>'}</tr>`).join('')}</table></div>` : '<p class="note">No games in this season.</p>'}`;
+  <div class="scroll" style="margin-top:12px"><table class="log"><tr><th>Game</th><th>Fantasy</th><th>Min</th><th>Pts</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th><th>TO</th><th>3s</th></tr>${[...L].reverse().map(g => `<tr><td>${mdy(g.date)} ${g.away ? 'at' : 'vs'} ${esc(g.opp)}${g.played ? `<small class="ph">${Math.round(g.sp / 60)} min, ${g.stats.pts || 0} pts, ${g.stats.reb || 0} reb, ${g.stats.ast || 0} ast, ${g.stats.stl || 0} stl, ${g.stats.blk || 0} blk</small>` : '<small class="ph">Did not play</small>'}</td>${g.played ? `<td><b>${f1(g.fp)}</b></td><td>${Math.round(g.sp / 60)}</td>${['pts', 'reb', 'ast', 'stl', 'blk', 'to', 'tpm'].map(k => `<td>${g.stats[k] || 0}</td>`).join('')}` : '<td>–</td><td colspan="8">Did not play</td>'}</tr>`).join('')}</table></div>` : '<p class="note">No games in this season.</p>'}`;
   $('pclose').onclick = () => $('dlg').close(); $('psea').onchange = e => openPlayer(id, e.target.value);
   const top = E.quantile(fp, .8); bars('pChart', 'pRead', G.slice(-40).map(g => ({ v: g.fp, on: g.fp >= top, t: `${mdy(g.date)} ${g.away ? 'at' : 'vs'} ${g.opp}: ${f1(g.fp)} (${g.stats.pts || 0} pts, ${g.stats.reb || 0} reb, ${g.stats.ast || 0} ast)` })), E.avg(fp), 'Last 40 games. Teal is the top fifth, the dashed line the average. Tap a bar for details.');
 }
@@ -745,7 +884,7 @@ async function compare() {
 const TABS = [['week', 'Week'], ['trades', 'Trades'], ['free', 'Pickups'], ['players', 'Players'], ['history', 'History'], ['scoring', 'Scoring']];
 async function show(quiet) {
   const me = ++run; $('tabs').innerHTML = TABS.map(([k, t]) => `<button data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${t}</button>`).join('');
-  if (!quiet) $('view').innerHTML = busy(tab === 'history' ? 'Going through every finished week…' : tab === 'trades' ? 'Trying trades with every team…' : 'Loading from Sleeper…');
+  if (!quiet) $('score').hidden = tab !== 'week' || sub.week === 'ahead' || !S.wk, $('view').innerHTML = busy(tab === 'history' ? 'Going through every finished week…' : tab === 'trades' ? 'Trying trades with every team…' : 'Loading from Sleeper…');
   S.after = null;
   try {
     if (tab !== 'week' && S.wk?.w !== S.week) { S.wk = await buildWeek(S.week); if (me !== run) return; }
@@ -777,7 +916,7 @@ async function findLeagues(q) {
     for (const l of ls) { const b = document.createElement('button'); b.textContent = `${l.name} (${l.total_rosters} teams${l.settings?.game_mode === 1 ? ', Lock-In' : ''})`; b.onclick = () => go(l); $('pick').append(b); }
   } catch (e) { say(trouble(e)); }
 }
-const fresh = () => { for (const [k] of cache) if (!/&season=/.test(k) || k.includes('season=' + S.season)) cache.delete(k); };
+const fresh = () => { askTips.clear(); for (const [k] of cache) if (!/&season=/.test(k) || k.includes('season=' + S.season)) cache.delete(k); };
 async function reload(quiet) { if (!cfg) return; const w = S.week; try { if (!quiet) { fresh(); $('msg').innerHTML = ''; } if (!S.sched) return start(); const wk = S.wk; await loadBase(); S.off = S.R = S.look = null; await official(); S.week = w; S.wk = wk; if (tab !== 'week') S.wk = await buildWeek(w); await show(true); } catch (e) { $('msg').innerHTML = `<p class="note err">Couldn't refresh, so this is the last data. ${esc(trouble(e))}</p>`; } }
 
 $('gateForm').onsubmit = e => { e.preventDefault(); const q = $('who').value.trim().replace(/^@/, ''); if (q) findLeagues(q); };
@@ -790,19 +929,24 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id === 'lookup') compare().catch(x => { $('cmp').innerHTML = `<p class="note err">Couldn't compare: ${esc(x.message)}</p>`; });
   else if (b.id === 'more') { S.more = true; hits(); }
-  else if (d.tab) { tab = d.tab; scrollTo(0, 0); show(); }
+  else if (d.full) { S.full = d.full; show(true); }
+  else if (b.id === 'remind') saveReminders();
+  else if (d.sub) { const [k, v] = d.sub.split(':'); sub[k] = v; show(); }
+  else if (d.tab) { tab = d.tab; if (d.open) sub[d.tab] = d.open; scrollTo(0, 0); show(); }
   else if (d.p) openPlayer(d.p).catch(x => { $('dlgIn').innerHTML = `<p class="note err">Couldn't load games: ${esc(x.message)}</p>`; });
-  else if (d.idea) { const t = S.ideas[d.idea]; Object.assign(S.tr, { opp: t.rid, give: new Set(t.give.map(p => p.id)), get: new Set(t.get.map(p => p.id)) }); show(true).then(() => scrollTo({ top: $('checker').getBoundingClientRect().top + scrollY - 60, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })); }
-  else if (d.week) { S.week = +d.week; $('weekSel').value = d.week; S.wk = null; tab = 'week'; scrollTo(0, 0); show(); }
+  else if (d.idea) { const t = S.ideas[d.idea]; Object.assign(S.tr, { opp: t.rid, give: new Set(t.give.map(p => p.id)), get: new Set(t.get.map(p => p.id)) }); sub.trades = 'check'; scrollTo(0, 0); show(); }
+  else if (d.week) { S.week = +d.week; $('weekSel').value = d.week; S.wk = null; tab = 'week'; sub.week = 'now'; scrollTo(0, 0); show(); }
   else if (d.goal) { goal = d.goal; store.set('goal', goal); show(true); }
   else if (d.mark || d.unmark) { // data-opp: the lock belongs to the opponent
     const theirs = 'opp' in d, k = markKey(S.wk.w, theirs ? S.wk.opp.roster_id : cfg.roster), m = store.get(k, {}); if (d.mark) m[d.mark] = (theirs ? S.wk.B : S.wk.A).slots.find(s => s.id === d.mark).score; else delete m[d.unmark]; store.set(k, m); show(true);
   }
   else if (d.sort) { const [t, k] = d.sort.split(':'), s = sort[t]; sort[t] = { k, d: s.k === k ? -s.d : k === 'name' ? 1 : -1 }; show(true); }
 });
-document.addEventListener('change', e => { if (e.target.id === 'pos') { S.pos = e.target.value; show(true); } if (e.target.id === 'whose') { S.whose = e.target.value; S.more = false; hits(); } if (e.target.id === 'hurt') { S.hurt = e.target.checked; show(true); } });
+document.addEventListener('change', e => { if (e.target.id === 'pos') { S.pos = e.target.value; show(true); } if (e.target.dataset.sortby) { const k = e.target.value; sort[e.target.dataset.sortby] = { k, d: k === 'name' ? 1 : -1 }; show(true); } if (e.target.id === 'whose') { S.whose = e.target.value; S.more = false; hits(); } if (e.target.id === 'hurt') { S.hurt = e.target.checked; show(true); } });
 document.addEventListener('input', e => { if (e.target.id === 'search') { S.q = e.target.value; S.more = false; hits(); } });
 setInterval(() => { if (!document.hidden && cfg && S.week === S.now && tab === 'week' && !$('dlg').open) reload(true); }, 12e4);
+// Coming back to an app left open: refresh the numbers, and load the newest version if it has been half a day.
+const opened = Date.now(); let seen = Date.now(); document.addEventListener('visibilitychange', () => { if (document.hidden) { seen = Date.now(); return; } if (Date.now() - opened > 432e5) location.reload(); else if (cfg && Date.now() - seen > 12e4 && !$('dlg').open) reload(true); });
 start();
 }
 

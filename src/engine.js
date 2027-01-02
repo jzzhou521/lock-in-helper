@@ -140,7 +140,17 @@ const Engine = (() => {
   }
   /* ---- ratings and trades ---- */
   /** What a player is worth to a Lock-In slot in a normal three-game week. */
-  const weekValue = (mean, fps, missed) => { const sh = shape(fps); return mean > 0 ? plan([0, 1, 2].map(i => makeGame(mean, sh, sitChance('', missed, i)))).value : 0; };
+  const weekValue = (mean, fps, missed, games = [1, 1, 1]) => { const sh = shape(fps); return mean > 0 && games.length ? plan(games.map((f, i) => makeGame(mean * f, sh, sitChance('', missed, i)))).value : 0; };
+  /** One game's expected score. Sleeper's projections ran about a point high in 2024 and 2025; this mix with the
+      last 25 games, trimmed 3%, had the smallest error in both. Projections already allow for the opponent. */
+  const expect = (proj, form) => proj > 0 && form > 0 ? .97 * (.6 * proj + .4 * form) : proj > 0 ? .95 * proj : form || 0;
+  /** How much more or less than usual players score against each team, steadied for few games. rows: [{opp, date, fp}]. */
+  function softness(rows) {
+    const T = {}, out = {}; for (const g of rows) { const t = T[g.opp] ||= {}; t[g.date] = (t[g.date] || 0) + g.fp; }
+    const M = Object.entries(T).map(([t, d]) => [t, avg(Object.values(d)), Object.keys(d).length]), all = avg(M.map(x => x[1]));
+    for (const [t, m, n] of M) out[t] = all > 0 ? 1 + (m / all - 1) * n / (n + 10) : 1;
+    return out;
+  }
   /** Season average steadied with the last four weeks. A 25% weight on recent games predicted the next
       eight weeks best over three seasons of logs. Sleeper's own projection, when there is one, counts for half. */
   function trueLevel(season, recent, proj) {
@@ -183,6 +193,24 @@ const Engine = (() => {
     const seen = new Map(), pick = []; for (const t of out) { const k = [...t.give, ...t.get]; if (k.some(p => (seen.get(p) || 0) >= 2)) continue; k.forEach(p => seen.set(p, (seen.get(p) || 0) + 1)); pick.push(t); if (pick.length >= keep) break; }
     return pick;
   }
+  /** Best single add/drop moves. mine and free: [{id, pos, v}] with v = points a week; openSpot: no drop needed. */
+  function addDrop(mine, free, slots, spare, openSpot, keep = 5, least = .3) {
+    const base = teamValue(mine, slots, spare), all = [], uses = {}, adds = new Set();
+    const pool = [...free].sort((a, b) => b.v - a.v).slice(0, 40);
+    for (const a of pool) for (const d of openSpot ? [null] : mine) {
+      if (d && d.v >= a.v) continue;
+      const gain = teamValue(mine.filter(p => p !== d).concat(a), slots, spare) - base; if (gain >= least) all.push({ add: a, drop: d, gain });
+    }
+    all.sort((a, b) => b.gain - a.gain || b.add.v - a.add.v);
+    return all.filter(m => { const k = m.drop?.id; if (adds.has(m.add.id) || (k && uses[k] >= 3)) return false; adds.add(m.add.id); if (k) uses[k] = (uses[k] || 0) + 1; return true; }).slice(0, keep);
+  }
+  /** Calendar file with one reminder per deadline. events: [{at: Date, title, text}]; the alert comes `lead` minutes before. */
+  function calendar(events, lead = 45, now = new Date()) {
+    const z = d => d.toISOString().replace(/[-:]|\.\d+/g, ''), t = x => String(x).replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\n/g, '\\n');
+    const fold = l => { const out = []; let cur = '', n = 0; for (const ch of l) { const b = new TextEncoder().encode(ch).length; if (n + b > 73) { out.push(cur); cur = ' '; n = 1; } cur += ch; n += b; } return [...out, cur].join('\r\n'); };
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Lock-In helper//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', ...events.flatMap(e => ['BEGIN:VEVENT', `UID:lockin-${z(e.at)}@lock-in-helper`, `DTSTAMP:${z(now)}`, `DTSTART:${z(new Date(e.at - lead * 6e4))}`, `DTEND:${z(e.at)}`, `SUMMARY:${t(e.title)}`, `DESCRIPTION:${t(e.text)}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${t(e.title)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT']), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  }
+
   /* ---- who is on the way up ---- */
   /** Weights learned from past seasons (see README). Fantasy points are in Sleeper-standard units, minutes in minutes. */
   const LOOK = { c: 0.836, season: 0.942, month: 0.142, five: 0.027, mins: 0.128, rise3: 0.311, vet: -0.427, last: 0.151, nolast: 0.287, fresh: 0.001, long: 0.005, back: -0.011, without: 0.233, withBack: -0.165, sd: 3.181 };
@@ -229,6 +257,6 @@ const Engine = (() => {
     }).filter(Boolean).sort((a, b) => b.s - a.s || b.p.rank - a.p.rank).map(x => x.p);
     const exact = hit(false); return exact.length ? exact : hit(true);
   }
-  return { search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
+  return { expect, softness, addDrop, calendar, search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
