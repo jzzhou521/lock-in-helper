@@ -10,7 +10,7 @@ const shift = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.g
 const mdy = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 const STAT = { pts: 'Points', reb: 'Rebounds', ast: 'Assists', stl: 'Steals', blk: 'Blocks', to: 'Turnovers', tpm: 'Threes made', dd: 'Double-double', td: 'Triple-double', bonus_pt_40p: '40+ point game', bonus_pt_50p: '50+ point game', bonus_ast_15p: '15+ assist game', bonus_reb_20p: '20+ rebound game', tf: 'Technical foul', ff: 'Flagrant foul', fgm: 'Shots made', fga: 'Shots taken', fgmi: 'Shots missed', ftm: 'Free throws made', fta: 'Free throws taken', ftmi: 'Free throws missed', tpa: 'Threes taken', tpmi: 'Threes missed', oreb: 'Offensive rebounds', dreb: 'Defensive rebounds', pf: 'Personal fouls' };
 
-const VERSION = 'Version 3.0, January 2, 2027'; // shown at the bottom of Scoring; change it with every update
+const VERSION = 'Version 3.1, January 2, 2027'; // shown at the bottom of Scoring; change it with every update
 let cfg = store.get('cfg', null), S = {}, tab = 'week', goal = store.get('goal', 'points'), sort = {}, run = 0, sub = {};
 
 /* ---------- loading ---------- */
@@ -129,8 +129,16 @@ function weekGames(id, w, stats, proj, fm) {
 const nameOf = rid => { const r = S.rosters.find(x => x.roster_id === rid), u = S.users.find(x => x.user_id === r?.owner_id); return u?.metadata?.team_name?.trim() || u?.display_name || 'Team ' + rid; };
 const markKey = (w, rid = cfg.roster) => `marks:${cfg.league}:${rid}:${w}`;
 
+/* When each player joined their team this week, from adds, waivers and trades. */
+async function joined(w) {
+  const J = {}; if (cfg.sample) return J;
+  for (const t of await get(`${V1}/league/${cfg.league}/transactions/${w}`, 6e4).catch(() => null) || []) if (t.status === 'complete') for (const id in t.adds || {}) { const k = t.adds[id] + ':' + id, at = t.status_updated || t.created; if (at > (J[k] || 0)) J[k] = at; }
+  return J;
+}
+/* More readings of this week's scores, because one alone can miss a lock (see settle in the engine). */
+const readings = async w => cfg.sample || w !== S.now ? [] : (await Promise.all([1, 2, 3, 4].map(n => get(`${V1}/league/${cfg.league}/matchups/${w}?reading=${n}`, 6e4).catch(() => null)))).filter(Array.isArray);
 async function buildWeek(w) {
-  const [ms, stats, proj] = await Promise.all([matchups(w), weekRows(w, 'stats'), w >= S.now ? weekRows(w, 'projections') : {}, w >= S.now ? tips(w) : null]);
+  const [ms, stats, proj, join] = await Promise.all([matchups(w), weekRows(w, 'stats'), w >= S.now ? weekRows(w, 'projections') : {}, joined(w), tips(w)]), extra = await readings(w), seenKey = `seen:${cfg.league}:${w}`, seen = store.get(seenKey, {});
   const me = ms.find(m => m.roster_id === cfg.roster), opp = me?.matchup_id != null ? ms.find(m => m.matchup_id === me.matchup_id && m.roster_id !== cfg.roster) : null;
   const names = S.lg.roster_positions.filter(p => !/^(BN|IR|TAXI)$/.test(p)), forms = {};
   const need = [...new Set([...(me?.players || []), ...(opp?.players || [])])].filter(id => id !== '0');
@@ -141,8 +149,18 @@ async function buildWeek(w) {
     const r = S.rosters.find(x => x.roster_id === m.roster_id), off = new Set([...(r?.reserve || []), ...(r?.taxi || [])]), st = m.starters || [];
     const slots = names.map((slot, i) => {
       const id = st[i]; if (!id || id === '0') return { slot, id: null, state: 'empty', open: true, score: null, games: [], all: [] };
-      const all = weekGames(id, w, stats, proj, forms[id]), k = marks[id], s = E.slotState(m.starters_points?.[i] || 0, all, k ?? null);
-      return { slot, id, ...s, open: s.state !== 'locked', all, games: all.filter(g => g.st === 'pre'), form: forms[id] };
+      const { games: all, early } = E.sinceJoin(weekGames(id, w, stats, proj, forms[id]).map(g => ({ ...g, at: tipOf(g)?.getTime() })), join[m.roster_id + ':' + id]);
+      // A mark is {d: date, s: score}; older ones are just the score. One made on a game that cannot count is ignored.
+      const raw = marks[id], g = raw?.d && all.find(g => g.date === raw.d && g.played), k = raw == null || raw.no ? null : raw.d ? g ? g.fp : null : early.length && !E.credited(raw, all, early) ? null : raw;
+      const key = m.roster_id + ':' + id, kept = all.find(g => g.date === seen[key] && g.played);
+      let bank = m.starters_points?.[i] || 0;
+      if (raw?.no) bank = E.unlocked(all); // you said it is not locked
+      else if (w === S.now && !cfg.sample) {
+        const V = [bank, ...extra.map(R => { const x = R.find(x => x.roster_id === m.roster_id); return x?.starters?.[i] === id ? x.starters_points?.[i] : 0; }), ...(kept ? [kept.fp] : [])].map(v => E.credited(v || 0, all, early)); bank = E.settle(V, all);
+      }
+      const s = E.slotState(E.credited(bank, all, early), all, k);
+      if (s.state === 'locked' && s.how === 'sleeper' && w === S.now) { const g = all.find(g => g.played && E.same(g.fp, s.score)); if (g && seen[key] !== g.date) { seen[key] = g.date; store.set(seenKey, seen); } }
+      return { slot, id, ...s, open: s.state !== 'locked', all, early, lockDay: k != null ? raw.d : null, said: !!raw?.no, games: all.filter(g => g.st === 'pre'), form: forms[id] };
     });
     for (const s of slots) if (s.state === 'live') { const g = s.all.find(x => x.st === 'live'), m2 = Math.max(S.avg[s.id] || 0, s.score); s.games.unshift({ ...E.makeGame(m2, E.shape(forms[s.id]?.all || []), 0, g), id: s.id }); s.games[0].x = s.games[0].x.map(x => Math.max(x, s.score)); }
     const bench = (m.players || []).filter(id => !st.includes(id) && !off.has(id)).map(id => ({ id, pos: who(id).pos, games: isOut(id) ? [] : weekGames(id, w, stats, proj, forms[id]).filter(g => g.st === 'pre'), form: forms[id] }));
@@ -251,7 +269,16 @@ const pl = (id, sub, cls = '') => `<div class="pl">${cls === null ? '' : tile(id
 
 /* ---------- drawing ---------- */
 const busy = t => `<div class="busy" role="status"><p>${t}</p><i></i><i></i><i></i></div>`;
-const dayList = gs => `<div class="days">${gs.map(g => `<span class="${g.st === 'pre' ? '' : 'd'}">${dow(g.date)} <b>${g.st === 'pre' ? (g.p >= .6 ? 'likely out' : '~' + Math.round(g.mean)) : g.st === 'live' ? f1(g.fp) + ' live' : g.played ? f1(g.fp) : 'sat'}</b></span>`).join('') || '<span>No games</span>'}</div>`;
+const dayList = (gs, early = []) => `<div class="days">${early.filter(g => g.played).map(g => `<span class="d"><s>${dow(g.date)} ${f1(g.fp)}</s> before pickup</span>`).join('')}${gs.map(g => `<span class="${g.st === 'pre' ? '' : 'd'}">${dow(g.date)} <b>${g.st === 'pre' ? (g.p >= .6 ? 'likely out' : '~' + Math.round(g.mean)) : g.st === 'live' ? f1(g.fp) + ' live' : g.played ? f1(g.fp) : 'sat'}</b></span>`).join('') || (early.length ? '' : '<span>No games</span>')}</div>`;
+/* Which finished game was locked? Works after the fact too. */
+function which(s, theirs) {
+  const L = s.all.filter(g => g.st === 'done' && g.played), set = s.state === 'locked' && s.how === 'you', on = g => s.state === 'locked' && (s.lockDay ? g.date === s.lockDay : E.same(g.fp, s.score)), o = theirs ? 'data-opp' : '';
+  if (!L.length || (!theirs && L.length < 2 && s.state !== 'live' && s.state !== 'waiting')) return '';
+  return `<div class="which" role="group" aria-label="${theirs ? 'Which game did they lock?' : 'Which game did you lock?'}"><p>${theirs ? 'Which game did they lock?' : 'Locked a different game? Tap it.'}</p>${L.map(g => `<button ${o} data-mark="${s.id}" data-date="${g.date}" aria-pressed="${on(g)}">${dow(g.date)} <b>${f1(g.fp)}</b></button>`).join('')}${s.state === 'locked' ? `<button ${o} data-unmark="${s.id}"${set ? '' : ' data-no'}>${theirs || !set ? 'Not locked' : 'Undo'}</button>` : ''}</div>`;
+}
+const opens = (id, sub, n, label, body) => `<details class="row" data-row="${id}"><summary>${tile(id)}<span class="who"><b>${esc(who(id).name)}</b><small>${sub}${who(id).inj ? ` <span class="tag">${esc(who(id).inj)}</span>` : ''}</small></span><span class="num"><b>${n}</b><small>${label}</small></span></summary><div class="in2">${body}<button class="link" data-p="${id}">See every game</button></div></details>`;
+const plays = s => { const L = s.games.filter(g => g.st === 'pre'); return L.length ? 'plays ' + [...new Set(L.map(g => isToday(g) ? 'today' : dow(g.date)))].join(', ') : 'no games left'; };
+const lockNote = s => s.how === 'you' ? `locked${s.lockDay ? ' ' + dow(s.lockDay) : ''}` : 'locked on Sleeper';
 const duel = (rows, hot) => { const top = Math.max(1, ...rows.map(r => r[1])); return `<div class="duel">${rows.map(([t, v], i) => `<span>${t}</span><i class="${i === hot ? (t === 'Waiting' ? 'g' : 'w') : ''}" style="width:${Math.max(1, v / top * 100)}%"></i><b>${f1(v)}</b>`).join('')}</div>`; };
 function card(s, past) {
   if (!s.id) return `<div class="card"><h3>Empty ${esc(s.slot)} slot</h3><p>${s.help?.length ? `Start ${s.help.map(b => esc(who(b.id).name)).join(', then ')} here.` : 'Nobody on your bench fits here.'}</p></div>`;
@@ -261,7 +288,7 @@ function card(s, past) {
   else if (s.call === 'lock' || s.call === 'pass') {
     mid = duel([['In hand', s.score], ['Waiting', s.wait]], s.call === 'lock' ? 0 : 1); btn = mk(s.call === 'lock' ? 'go' : '');
     note = `${pct(E.beatChance(s.plan.games, s.score))} chance to beat ${f1(s.score)}${s.winLock != null && B() ? `<br>Win odds: ${pct(s.winLock)} lock, ${pct(s.winPass)} wait` : ''}`;
-  } else if (s.state === 'locked') { mid = duel([['Locked', s.score]], -1); note = s.how === 'you' ? 'Marked by you' : 'Seen on Sleeper'; if (s.how === 'you') btn = `<button data-unmark="${s.id}">Undo</button>`; }
+  } else if (s.state === 'locked') { mid = duel([['Locked', s.score]], -1); note = s.how === 'you' ? 'Marked by you' : 'Seen on Sleeper'; if (s.how === 'you' && !which(s)) btn = `<button data-unmark="${s.id}">Undo</button>`; }
   else if (s.state === 'live') { mid = duel([['So far', s.score]], -1); note = 'Playing now'; }
   else if (s.call === 'final') { mid = duel([['Final', s.score]], -1); note = 'No games left'; }
   else if (s.plan?.games.length) { mid = duel([['Worth', s.plan.value]], -1); note = s.plan.games.length > 1 && isFinite(s.plan.cut[0]) ? `Lock the next game at ${f1(s.plan.cut[0])} or more` : 'One game left, so it counts whatever happens'; if (s.uncounted) note += '<br>An earlier game did not count for this slot'; }
@@ -269,12 +296,12 @@ function card(s, past) {
   if (!past && next && s.call === 'lock') note = `Lock before ${when(next)}<br>` + note;
   if (!past && subs && s.state !== 'locked' && s.call !== 'lock') note += `<br>Also use your bench: ${subs}`;
   const foot = note || btn ? `<div class="foot"><small>${note}</small>${btn}</div>` : '';
-  if (!past) { const live = s.state === 'live', has = s.score != null && (live || s.call), n = has ? f1(s.score) : s.plan?.games.length ? '~' + Math.round(s.plan.value) : '–';
-    return `<details class="row"><summary>${tile(s.id)}<span class="who"><b>${esc(who(s.id).name)}</b><small>${esc(s.slot)}, ${s.games.filter(g => g.st === 'pre').length ? 'plays ' + s.games.filter(g => g.st === 'pre').map(g => isToday(g) ? 'today' : dow(g.date)).join(', ') : 'no games left'}${who(s.id).inj ? ` <span class="tag">${esc(who(s.id).inj)}</span>` : ''}</small></span><span class="num"><b>${n}</b><small>${live ? 'playing now' : has ? 'in hand' : 'expected'}</small></span></summary><div class="in2">${mid}${dayList(s.all)}${foot}<button class="link" data-p="${s.id}">See every game</button></div></details>`; }
-  return `<div class="card">${pl(s.id, `${esc(s.slot)}, ${esc(who(s.id).team || 'no team')}`)}${mid}${dayList(s.all)}${foot}</div>`;
+  if (!past) { const live = s.state === 'live', has = s.score != null && (live || s.call || s.state === 'locked'), n = has ? f1(s.score) : s.plan?.games.length ? '~' + Math.round(s.plan.value) : '–';
+    return opens(s.id, `${esc(s.slot)}, ${plays(s)}`, n, s.state === 'locked' ? lockNote(s) : live ? 'playing now' : s.call === 'final' ? 'final' : has ? 'in hand' : 'expected', `${mid}${dayList(s.all, s.early)}${foot}${which(s)}`); }
+  return `<div class="card">${pl(s.id, `${esc(s.slot)}, ${esc(who(s.id).team || 'no team')}`)}${mid}${dayList(s.all, s.early)}${foot}</div>`;
 }
 const B = () => S.wk?.opp;
-const theirBtn = s => s.state === 'locked' && s.how === 'you' ? `<button class="mini" data-opp data-unmark="${s.id}" aria-label="Undo lock for ${esc(who(s.id).name)}">Undo</button>` : s.state === 'decide' ? `<button class="mini" data-opp data-mark="${s.id}" aria-label="They locked ${esc(who(s.id).name)}">They locked</button>` : '';
+const theirRow = s => { const has = s.score != null; return opens(s.id, `${esc(s.slot)}, ${plays(s)}`, has ? f1(s.score) : s.plan?.games.length ? '~' + Math.round(s.plan.value) : '–', s.state === 'locked' ? lockNote(s) : s.state === 'live' ? 'playing now' : s.call === 'final' ? 'final' : has ? 'not locked' : 'expected', `${dayList(s.all, s.early)}${s.state === 'locked' || !s.games.length ? '' : `<p class="mute">Likely ends near ${f1(s.call === 'lock' ? s.score : s.plan?.value)}.</p>`}${which(s, true)}`); };
 const list = rows => `<ul class="hits">${rows.map(([left, n, label, btn]) => `<li>${left}<span><b>${n}</b>${label ? `<small>${label}</small>` : ''}${btn || ''}</span></li>`).join('')}</ul>`;
 /* What needs doing, soonest first. */
 function todo(k) {
@@ -323,7 +350,7 @@ function drawScore() {
   if (!k?.me) { box.innerHTML = '<div class="wrap solo">No matchup for this week yet.</div>'; return; }
   const n = L => L.filter(s => s.state === 'locked' || s.call === 'final').length, tot = k.A.slots.length;
   const final = id => { const x = S.off?.score(id, k.w); return x != null ? f1(x) : { W: 'Won', L: 'Lost', T: 'Tied' }[S.off?.result(id, k.w)] || '–'; };
-  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${k.past ? final(m.roster_id) : f1(v)}</b><small>${k.past ? (S.off?.score(m.roster_id, k.w) != null ? 'final score' : S.off?.result(m.roster_id, k.w) ? 'official result' : 'no official result yet') : `expected<br>${f1(m.points || 0)} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = Math.max(.01, Math.min(.99, k.res.win ?? .5));
+  const team = (m, side, v) => `<div><span>${esc(nameOf(m.roster_id))}</span><b>${k.past ? final(m.roster_id) : f1(v)}</b><small>${k.past ? (S.off?.score(m.roster_id, k.w) != null ? 'final score' : S.off?.result(m.roster_id, k.w) ? 'official result' : 'no official result yet') : `expected<br>${f1(side.slots.reduce((t, s) => t + (s.score || 0), 0))} now, ${n(side.slots)}/${tot} settled`}</small></div>`, w = Math.max(.01, Math.min(.99, k.res.win ?? .5));
   box.innerHTML = `<div class="wrap"><div class="vs">${team(k.me, k.A, k.res.me)}${k.opp ? team(k.opp, k.B, k.res.opp) : '<div><span>No opponent</span></div>'}</div>${k.opp && !k.past ? `<div class="tug" role="img" aria-label="You have a ${pct(w)} chance to win"><i style="width:${Math.max(30, Math.min(80, w * 100))}%">${pct(w)} to win</i><i>${100 - Math.round(w * 100)}%</i></div>` : ''}</div>`;
 }
 const views = {
@@ -333,7 +360,8 @@ const views = {
     if (sub.week === 'ahead') { await outlook(); return head + ahead(); }
     if (sub.week === 'opp') {
       if (!k.opp) return head + '<p class="note">No opponent this week.</p>'; const old = k.past && !S.off.trust;
-      return `${head}<h2>${esc(nameOf(k.opp.roster_id))}</h2><p class="mute" style="margin-bottom:12px">${old ? 'Their starters and best game of the week.' : k.B.slots.some(s => s.state === 'decide') ? 'See a score they locked on Sleeper? Tap “They locked” and your win chance updates.' : 'What each starter has so far.'}</p>${list(k.B.slots.filter(s => s.id).map(s => old ? [pl(s.id, esc(s.slot)), f1(Math.max(0, ...s.all.map(g => g.fp || 0))), 'best game'] : [pl(s.id, `${esc(s.slot)}. ${s.state === 'locked' || k.past ? 'Done' : s.games.length ? `${s.games.length} ${s.games.length === 1 ? 'game' : 'games'} left, likely ends near ${f1(s.call === 'lock' ? s.score : s.plan?.value)}` : 'No games left'}`), s.score == null ? '–' : f1(s.score), s.state === 'locked' ? (s.how === 'you' ? 'locked' : 'locked on Sleeper') : s.state === 'live' ? 'playing now' : s.call === 'final' || k.past ? 'final' : s.score == null ? 'yet to play' : 'so far', k.past ? '' : theirBtn(s)]))}`;
+const L = k.B.slots.filter(s => s.id), any = L.some(s => s.all.some(g => g.st === 'done' && g.played));
+      return `${head}<h2>${esc(nameOf(k.opp.roster_id))}</h2><p class="mute" style="margin-bottom:12px">${old ? 'Their starters and best game of the week.' : k.past ? 'Final scores.' : any ? 'Tap a player, then the game they locked. You can do this any time, even after their next game. Sleeper does not always report locks, so compare with the Sleeper app.' : 'What each starter has so far.'}</p>${k.past ? list(L.map(s => old ? [pl(s.id, esc(s.slot)), f1(Math.max(0, ...s.all.map(g => g.fp || 0))), 'best game'] : [pl(s.id, esc(s.slot)), f1(s.score ?? 0), 'final'])) : `<div class="rows">${L.map(theirRow).join('')}</div>`}`;
     }
     if (k.past) return `${head}<div class="sech"><h2>Your starters</h2>${S.off.trust ? '' : '<p>Sleeper does not reliably report which game you locked in a finished week, so this shows every game.</p>'}</div><div class="cards">${k.A.slots.map(s => card(s, true)).join('')}</div>`;
     const G = [['Lock now', 'These beat what waiting is worth.', k.A.slots.filter(s => s.call === 'lock')], ['Keep waiting', 'A better score is likely still to come.', k.A.slots.filter(s => s.call === 'pass')], ['Playing now', '', k.A.slots.filter(s => s.state === 'live')], ['Still to play', '', k.A.slots.filter(s => s.state === 'waiting' || s.state === 'empty')]].filter(g => g[2].length);
@@ -341,7 +369,7 @@ const views = {
     return `${head}${S.lg.settings?.game_mode !== 1 ? '<p class="note">This league is not set to Lock-In mode, so lock advice does not apply. Ratings, trades and pickups still work.</p>' : ''}${drawTodo(k)}
     <div class="aim"><b>Aim for</b><div class="seg" role="group" aria-label="Advice aims for"><button data-goal="points" aria-pressed="${goal === 'points'}">Most points</button><button data-goal="win" aria-pressed="${goal === 'win'}">Best chance to win</button></div></div>
     ${G.map(([t, d, L]) => `<div class="sech"><h2>${t}</h2>${d ? `<p>${d}</p>` : ''}</div><div class="rows">${L.map(s => card(s)).join('')}</div>`).join('')}
-    ${set.length ? `<section><h2>Settled</h2>${list(set.map(s => [pl(s.id, esc(s.slot)), f1(s.score), s.state === 'locked' ? (s.how === 'you' ? 'locked' : 'locked on Sleeper') : 'no games left', s.how === 'you' ? `<button class="mini" data-unmark="${s.id}">Undo</button>` : '']))}</section>` : ''}
+    ${set.length ? `<section><h2>Settled</h2><div class="rows">${set.map(s => card(s)).join('')}</div></section>` : ''}
     ${bench.length ? `<section><h2>Bench</h2>${list(bench.map(b => [pl(b.id), b.games.length ? f1(b.v) : '–', b.games.length ? b.games.map(g => dow(g.date)).join(', ') : isOut(b.id) ? 'out' : 'no games left']))}</section>` : ''}
     ${cfg.sample ? '' : '<p class="mute" style="margin-top:14px"><small>Sleeper does not share which scores are locked. After you lock one there, tap “I locked this” to keep your totals right.</small></p>'}`;
   },
@@ -392,7 +420,7 @@ const views = {
       return `${head}<h2>Best moves for your team</h2><p class="mute" style="margin-bottom:12px">Each one is worked out against your whole lineup and everyone's schedule for the next ${W.length || 1} weeks.</p>
       ${M.length ? go(M) : '<p class="note">No free agent would clearly improve your lineup right now. Check “On the rise” for players worth watching.</p>'}
       ${hurt.length ? `<p class="mute" style="margin-top:12px">Never suggested as drops because they are out: ${hurt.map(id => esc(who(id).name)).join(', ')}.</p>` : ''}
-      ${more('How this is worked out', '<p class="mute">Gain is how much your best lineup improves, using the four-week forecast, number of games and opponents. A bench upgrade counts for a little, a new starter for a lot. Pick one move at a time, because each changes the next. Check waivers on Sleeper first.</p>')}`;
+      ${more('How this is worked out', '<p class="mute">Gain is how much your best lineup improves, using the four-week forecast, number of games and opponents. A bench upgrade counts for a little, a new starter for a lot. Pick one move at a time, because each changes the next. Only games that start after you add a player can be locked. Check waivers on Sleeper first.</p>')}`;
     }
     if (sub.free === 'rise') {
       const up4 = base.filter(id => S.look[id] && !isOut(id) && S.look[id].up >= .5 && S.gp[id] >= 5 && S.look[id].m5 >= 12).sort((a, b) => S.look[b].pred + .5 * S.look[b].up - S.look[a].pred - .5 * S.look[a].up).slice(0, 6);
@@ -444,7 +472,7 @@ const views = {
     <div class="scroll" style="margin-top:12px"><table><tr><th>Stat</th><th>Your league</th><th>Sleeper standard</th></tr>${keys.map(k => `<tr class="${diff.includes(k) ? 'me' : ''}"><td>${esc(STAT[k] || k)}</td><td>${S.sc[k] || 0}</td><td>${E.STANDARD[k] || 0}</td></tr>`).join('')}</table></div></div>
     <div><h2>Score a stat line</h2><p style="font-size:68px;font-weight:900;line-height:1.1;letter-spacing:-.04em" id="calc" aria-live="polite"></p><div class="fields">${F.map(([k, v]) => `<label>${STAT[k]}<input id="c-${k}" type="number" inputmode="numeric" min="0" value="${v}"></label>`).join('')}</div>
     <p class="mute" style="margin-top:12px"><small>Bonuses stack: a triple-double also earns the double-double points, and a 50-point game also earns the 40-point bonus.</small></p>
-    <section><h3>Lock-In rules</h3><p>Each starter counts one game a week. After a player's game you can lock that score until their next tip-off. Once the next game starts, the old score is gone. If you never lock, the team's last game of the week counts, and that is zero if the player sits. Games played on your bench do not count.</p></section></div></div><section><h3>Put it on your home screen</h3><p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen”. <b>Android:</b> open it in Chrome, tap the menu, then “Add to Home screen” or “Install app”. You will connect your league once more there, and locks you marked in the browser stay in the browser.</p></section><p class="mute" id="version" style="margin-top:36px"><small>${VERSION}</small></p>`;
+    <section><h3>Lock-In rules</h3><p>Each starter counts one game a week. After a player's game you can lock that score until their next tip-off. Once the next game starts, the old score is gone. If you never lock, the team's last game of the week counts, and that is zero if the player sits. Games played on your bench, or before you picked the player up, do not count.</p></section></div></div><section><h3>Put it on your home screen</h3><p><b>iPhone:</b> open this page in Safari, tap Share, then “Add to Home Screen”. <b>Android:</b> open it in Chrome, tap the menu, then “Add to Home screen” or “Install app”. You will connect your league once more there, and locks you marked in the browser stay in the browser.</p></section><p class="mute" id="version" style="margin-top:36px"><small>${VERSION}</small></p>`;
   }
 };
 const about = () => more('What the ratings mean', `${key()}<p class="mute">Each player's season average, last four weeks and Sleeper projection are turned into what they are worth in a Lock-In week under your scoring. Swingy scorers get a small boost because you choose the game that counts. 60 is the last player worth starting in a league your size. Ratings do not include a current injury, so check the red tag.</p>`);
@@ -504,7 +532,7 @@ async function show(quiet) {
   try {
     if (tab !== 'week' && S.wk?.w !== S.week) { S.wk = await buildWeek(S.week); if (me !== run) return; }
     const h = await views[tab](); if (me !== run) return;
-    $('view').onchange = null; $('view').innerHTML = h; $('msg').innerHTML = ''; drawScore(); S.after?.();
+    $('view').onchange = null; const was = quiet ? [...document.querySelectorAll('[data-row][open]')].map(x => x.dataset.row) : []; $('view').innerHTML = h; for (const x of document.querySelectorAll('[data-row]')) if (was.includes(x.dataset.row)) x.open = true; $('msg').innerHTML = ''; drawScore(); S.after?.();
   } catch (e) { if (me !== run) return; console.error(e); $('msg').innerHTML = `<p class="note err">${esc(trouble(e))}</p>`; if (!quiet) $('view').innerHTML = ''; }
 }
 async function start() {
@@ -553,7 +581,7 @@ document.addEventListener('click', e => {
   else if (d.week) { S.week = +d.week; $('weekSel').value = d.week; S.wk = null; tab = 'week'; sub.week = 'now'; scrollTo(0, 0); show(); }
   else if (d.goal) { goal = d.goal; store.set('goal', goal); show(true); }
   else if (d.mark || d.unmark) { // data-opp: the lock belongs to the opponent
-    const theirs = 'opp' in d, k = markKey(S.wk.w, theirs ? S.wk.opp.roster_id : cfg.roster), m = store.get(k, {}); if (d.mark) m[d.mark] = (theirs ? S.wk.B : S.wk.A).slots.find(s => s.id === d.mark).score; else delete m[d.unmark]; store.set(k, m); show(true);
+    const theirs = 'opp' in d, k = markKey(S.wk.w, theirs ? S.wk.opp.roster_id : cfg.roster), m = store.get(k, {}); if (d.mark) { const x = (theirs ? S.wk.B : S.wk.A).slots.find(s => s.id === d.mark), g = d.date ? x.all.find(g => g.date === d.date) : [...x.all].reverse().find(g => g.st === 'done' && g.played && E.same(g.fp, x.score)); m[d.mark] = g ? { d: g.date, s: g.fp } : x.score; } else if ('no' in d) m[d.unmark] = { no: 1 }; else delete m[d.unmark]; store.set(k, m); show(true);
   }
   else if (d.sort) { const [t, k] = d.sort.split(':'), s = sort[t]; sort[t] = { k, d: s.k === k ? -s.d : k === 'name' ? 1 : -1 }; show(true); }
 });

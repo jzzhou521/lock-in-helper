@@ -23,5 +23,7 @@ Not affiliated with Sleeper or the NBA.
 - **Game forecasts** mix Sleeper's projection (60%) with the player's last 25 games (40%) and trim 3%. Projections alone ran about a point high. The mix had the smallest error in both 2024 and 2025 (6.99 and 6.75, against 7.08 and 6.86).
 - **Opponents** are only used for later weeks. Sleeper's projections already allow for them, and counting them twice made this week's forecasts worse.
 - **Tip-off times and live status** come from an undocumented Sleeper address. If it stops answering, the app shows days instead of times.
+- **Locks reported by Sleeper** are not steady: about one starter in twelve gets a different score each time the feed is asked. The app asks five times and takes an older game seen in any answer as the lock, which came closest to official season totals. It is still sometimes wrong, so a lock you mark yourself always wins.
+- **Pickups** use the time Sleeper records for each add. Games that tipped off before it cannot be locked.
 
 `src/icon.svg` is the source of the icons in `public/`. `node build.js` writes `public/index.html`; the other files in `public/` are kept as they are.

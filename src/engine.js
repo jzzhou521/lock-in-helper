@@ -80,6 +80,26 @@ const Engine = (() => {
     }
   }
 
+  /** Games that started before a player joined the team can never be locked. since: join time in ms, or null.
+      Each game may carry at (tip-off in ms); without it the day is compared. */
+  function sinceJoin(games, since) {
+    if (!since) return { games, early: [] };
+    const day = new Date(since).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), before = g => g.st !== 'pre' && (g.at ? g.at < since : g.date < day);
+    return { games: games.filter(g => !before(g)), early: games.filter(before) };
+  }
+  /** Sleeper's credited score, ignoring one that can only have come from a game before the player joined. */
+  const credited = (banked, games, early) => early.some(g => g.played && same(g.fp, banked)) && !games.some(g => g.played && same(g.fp, banked)) ? 0 : banked;
+  /** Sleeper's feed gives about one starter in twelve a different score each time it is asked: sometimes the locked
+      game, sometimes the latest one. Against official totals, an older game that shows up in any reading is usually
+      the real lock. readings: scores for one starter; games: the ones that can count, in date order. */
+  function settle(readings, games) {
+    const played = games.filter(g => g.st === 'done' && g.played), live = games.some(g => g.st === 'live'), done = games.filter(g => g.st === 'done'), newest = live ? null : done[done.length - 1];
+    const n = f => { const c = new Map(); for (const v of readings) if (v && f(v)) c.set(v, (c.get(v) || 0) + 1); return [...c].sort((a, b) => b[1] - a[1])[0]?.[0]; };
+    const old = n(v => !(newest?.played && same(newest.fp, v)) && played.some(g => g !== newest && same(g.fp, v)));
+    return old ?? n(() => true) ?? 0;
+  }
+  /** The score in hand when you know nothing is locked: the game being played, or else the latest finished one. */
+  const unlocked = games => { const g = games.find(g => g.st === 'live') || games.filter(g => g.st === 'done').pop(); return g && (g.st === 'live' || g.played) ? g.fp || 0 : 0; };
   /** Work out where a starter's slot stands. games: [{date,st:'done'|'live'|'pre',fp,played}] in date order. */
   function slotState(banked, games, mark) {
     const done = games.filter(g => g.st === 'done'), live = games.find(g => g.st === 'live'), left = games.filter(g => g.st === 'pre');
@@ -257,6 +277,6 @@ const Engine = (() => {
     }).filter(Boolean).sort((a, b) => b.s - a.s || b.p.rank - a.p.rank).map(x => x.p);
     const exact = hit(false); return exact.length ? exact : hit(true);
   }
-  return { expect, softness, addDrop, calendar, search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
+  return { unlocked, settle, sinceJoin, credited, expect, softness, addDrop, calendar, search, LOOK, outlook, reach, weekValue, trueLevel, rater, teamValue, judge, findTrades, STANDARD, score, avg, quantile, shape, sitChance, makeGame, plan, beatChance, simulate, rng, fits, merge, assignBench, slotState, decide, replay, same, r2 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

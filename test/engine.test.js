@@ -101,3 +101,22 @@ test('calendar: one alert per deadline, in UTC, escaped and folded', () => {
   const c = E.calendar([{ at: new Date('2027-01-03T01:00:00Z'), title: 'Lock check: Dončić, Maxey', text: 'x'.repeat(200) }]);
   assert.ok(c.includes('DTSTART:20270103T001500Z\r\n') && c.includes('DTEND:20270103T010000Z\r\n') && c.includes('SUMMARY:Lock check: Dončić\\, Maxey')); assert.equal(c.match(/BEGIN:VALARM/g).length, 1); assert.ok(c.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
 });
+
+test('a player picked up after a game cannot be credited with it', () => {
+  const at = h => Date.parse('2027-01-01T00:00:00Z') + h * 36e5, mon = { date: '2026-12-29', st: 'done', fp: 31, played: true, at: at(-70) }, sat = { date: '2027-01-02', st: 'pre', at: at(30) };
+  const { games, early } = E.sinceJoin([mon, sat], at(0)); assert.deepEqual([games, early], [[sat], [mon]]);
+  assert.equal(E.credited(31, games, early), 0); assert.equal(E.slotState(E.credited(31, games, early), games, null).state, 'waiting');
+  const fri = { date: '2027-01-01', st: 'done', fp: 20, played: true, at: at(2) }; const b = E.sinceJoin([mon, fri, sat], at(0)); assert.equal(b.games.length, 2); assert.equal(E.slotState(E.credited(20, b.games, b.early), b.games, null).state, 'decide');
+  assert.equal(E.sinceJoin([mon], null).early.length, 0); assert.equal(E.sinceJoin([{ ...mon, at: undefined }], at(0)).early.length, 1);
+});
+test('settle: an older game in any reading means it was locked', () => {
+  const tue = { st: 'done', played: true, fp: 26 }, thu = { st: 'done', played: true, fp: 13 }, sat = { st: 'pre' };
+  assert.equal(E.settle([13, 13, 26, 13], [tue, thu, sat]), 26); assert.equal(E.settle([13, 13], [tue, thu, sat]), 13); assert.equal(E.settle([0, 26, 26], [tue, sat]), 26); assert.equal(E.settle([0, 0], [tue, thu]), 0);
+  assert.equal(E.slotState(E.settle([13, 26], [tue, thu, sat]), [tue, thu, sat], null).state, 'locked');
+  const live = { st: 'live', fp: 4 }; assert.equal(E.slotState(E.settle([4, 26, 0], [tue, live]), [tue, live], null).state, 'locked'); assert.equal(E.slotState(E.settle([4, 0], [tue, live]), [tue, live], null).state, 'live');
+});
+test('told it is not locked: an older score is never treated as a lock', () => {
+  const tue = { st: 'done', played: true, fp: 26 }, thu = { st: 'done', played: true, fp: 13 }, live = { st: 'live', fp: 4 }, sat = { st: 'pre' }, out = { st: 'done', played: false };
+  const s = g => { const r = E.slotState(E.unlocked(g), g, null); return [r.state, r.score]; };
+  assert.deepEqual(s([tue, live, sat]), ['live', 4]); assert.deepEqual(s([tue, { st: 'live' }]), ['live', 0]); assert.deepEqual(s([tue, thu, sat]), ['decide', 13]); assert.deepEqual(s([tue, thu]), ['last', 13]); assert.equal(s([tue, out, sat])[0], 'waiting'); assert.equal(s([sat])[0], 'waiting');
+});
